@@ -1270,12 +1270,17 @@ const fVolRu=v=>v>=1e9?cm((v/1e9).toFixed(2))+' млрд':v>=1e6?cm((v/1e6).toFi
 const fPr=p=>cm(String(+(+p).toPrecision(p>=1000?7:p>=1?5:4)));
 function blData(){
   const cf=cfg(),q=blQ.trim().toUpperCase();
-  let v=[...coins.values()].filter(c=>!LISTS.block.includes(c.s)&&(cf.stable||!c.st));
-  if(blTab==='fav')v=v.filter(c=>LISTS.fav.includes(c.s));
+  /* избранное и поиск — по ВСЕМ монетам рынка (как поиск в пузырях): скрытые фильтром стейблы/акции/блокировка
+     не должны пропадать из избранного и поиска. Фильтры действуют только на вкладку «Все» без поиска */
+  const all=[...coins.values()];let v;
+  if(blTab==='fav')v=all.filter(c=>LISTS.fav.includes(c.s));
+  else if(q)v=all;
+  else v=all.filter(c=>!LISTS.block.includes(c.s)&&(cf.stable||!c.st));
+  if(blTab==='fav'||q){}
   else if(blTab==='new')v=v.filter(c=>isNew(c)||NSIG[c.s]);
   else if(blTab==='crypto')v=v.filter(c=>!isStock(c));
   else if(blTab==='tradfi')v=v.filter(c=>isStock(c));
-  else if(!cf.stock)v=v.filter(c=>!isStock(c));
+  else if(!cf.stock&&!q)v=v.filter(c=>!isStock(c));
   if(q)v=v.filter(c=>c.n.includes(q)||(c.nm&&c.nm.toUpperCase().includes(q)));
   const key={ch:ch24,vol:c=>c.vol,price:c=>c.p,name:c=>c.n}[blSort]||ch24;
   v.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y):x-y)*blDir});
