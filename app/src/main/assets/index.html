@@ -44,6 +44,11 @@ button{cursor:pointer}
 #cmpp{display:none;flex:none;flex-direction:column;min-height:0;background:#131722}#cmpc{flex:1;min-height:0;position:relative}
 #cmpp .cmpbar{display:flex;gap:6px;align-items:center;padding:4px 8px;font-size:13px;color:#d1d4dc}#cmpp .cmpbar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cmpp .cmpbar button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:8px;padding:4px 9px;font-size:12.5px}
+#anc{position:absolute;left:6px;top:44px;z-index:4;display:none;width:min(330px,calc(100% - 80px));background:rgba(15,19,27,.93);border:1px solid #2a3142;border-radius:10px;padding:6px 8px;font-size:12px;color:#d1d4dc;line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#anc .anh{display:flex;align-items:center;gap:5px}#anc .anh b{font-size:13px;white-space:nowrap}#anc .anh span{flex:1;color:#8b93a7;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#anc button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:7px;padding:2px 7px;font-size:12px;min-width:26px}#anc button.on{border-color:#2962ff;background:#1b2a55}
+#anc .anl{margin-top:4px}#anc .anl b{color:#fff}#anc .anw{margin-top:5px;border-top:1px solid #2a3142;padding-top:4px;max-height:38vh;overflow-y:auto}#anc .anw i{font-style:normal;display:inline-block;width:14px}
+#anc .anf{color:#7d8597;font-size:10.5px;margin-top:4px}
 #cmplg{position:absolute;left:6px;top:44px;z-index:3;display:none;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-weight:700;background:rgba(19,23,34,.72);padding:2px 6px;border-radius:6px;max-width:calc(100% - 90px)}
 #cmplg button{background:none;border:0;color:#8b93a7;font-size:12px;padding:0 0 0 4px}
 #cmps{position:absolute;inset:0;z-index:8;display:none;flex-direction:column;gap:8px;background:#0f131b;padding:10px 12px}
@@ -274,7 +279,7 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
   <div id="bar">
     <div class="r1"><button id="back" aria-label="Назад">‹</button><div class="tt"><span id="ttl"></span><div class="sub"><span id="st">● нет связи</span><span id="dbg"></span></div></div><button id="fstar" class="fs" aria-label="В избранное">☆</button><button id="vw" class="tv">TW</button><button id="gear" aria-label="Настройки">⚙</button></div>
     <div class="r2"><div id="tfs"><button data-tf="1m">1м</button><button data-tf="5m">5м</button><button data-tf="15m">15м</button><button data-tf="1h">1ч</button><button data-tf="4h">4ч</button><button data-tf="1d">1д</button><button data-tf="1w">1н</button></div></div>
-    <div class="r3"><button id="ladb" class="tl" style="display:none"></button><button id="szb" class="tl">🛑 Остановки</button><button id="szcfg" class="tl" title="Настроить остановки">⚙</button><button id="patb" class="tl">△ Фигуры</button><button id="drb" class="tl">✏ Рисовать</button><button id="cmpb" class="tl">⇆ Сравнить</button><button id="indb" class="tl" style="display:none"></button></div>
+    <div class="r3"><button id="ladb" class="tl" style="display:none"></button><button id="szb" class="tl">🛑 Остановки</button><button id="szcfg" class="tl" title="Настроить остановки">⚙</button><button id="patb" class="tl">△ Фигуры</button><button id="drb" class="tl">✏ Рисовать</button><button id="anb" class="tl">🧠 Анализ</button><button id="cmpb" class="tl">⇆ Сравнить</button><button id="indb" class="tl" style="display:none"></button></div>
   </div>
   <div id="dbar"></div><div id="szp"></div><div id="ipanel"></div>
   <div id="panel">
@@ -311,7 +316,7 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
       <button id="tpos">Таблицу вправо</button>
     </div>
   </div>
-  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
+  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="anc"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
   <div id="cmpdiv"><i></i></div><div id="cmpp"><div class="cmpbar"><b id="cmpt"></b><button id="cmpchg">⇆ Другая</button><button id="cmpbig">⤢</button><button id="cmpopen">Открыть</button><button id="cmpclose">✕</button></div><div id="cmpc"></div></div>
 </div>
 <script>
@@ -1660,7 +1665,7 @@ async function load(){
   const last=+k[k.length-1][4],p=last>=1000?2:last>=1?4:last>=.01?6:8;
   series.applyOptions({priceFormat:{type:'price',precision:p,minMove:1/10**p}});
   prec=p;candles=k.map(r=>({t:r[0]/1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}));{const q=k[k.length-1];lastC={time:q[0]/1000,open:+q[1],high:+q[2],low:+q[3],close:+q[4]}}vol.setData(k.map(r=>({time:r[0]/1000,value:+r[5],color:+r[4]>=+r[1]?'rgba(38,166,154,.5)':'rgba(239,83,80,.5)'})));legend();series.setData(k.map(r=>({time:r[0]/1000,open:+r[1],high:+r[2],low:+r[3],close:+r[4]})));
-  loadDR();indDirty=1;setTimeout(()=>{if(typeof cmpReload==='function')cmpReload()},50);
+  loadDR();indDirty=1;setTimeout(()=>{if(typeof cmpReload==='function')cmpReload();if(typeof AN!=='undefined'&&AN.on)anRun(true);else if(typeof anCard==='function')anCard()},50);
   /* при открытии — последние ~120 свечей (как в TradingView): цена в центре, а не прижата в угол из-за старых цен; историю можно листать влево */
   try{chart.applyOptions({timeScale:{minBarSpacing:0.05}});showRecent()}catch(e){chart.timeScale().scrollToRealTime()}
   const keep=()=>{if(my!==gen||candles.length<2)return;KC.delete(ck);KC.set(ck,candles.map(x=>[x.t*1000,x.o,x.h,x.l,x.c,x.v]));while(KC.size>16)KC.delete(KC.keys().next().value)};
@@ -2022,7 +2027,7 @@ var cmpNT=0;function cmpNorm(){if(!CMP.ov.length||!chart||!candles.length)return
 function cmpLeg(){const el=$('#cmplg');if(!CMP.ov.length){el.style.display='none';return}
   const r=chart&&chart.timeScale().getVisibleLogicalRange(),i0=Math.max(0,Math.min(candles.length-1,Math.ceil(r?r.from:0))),pm=candles.length?(candles[candles.length-1].c/candles[i0].c-1)*100:0;
   el.innerHTML='<span style="color:#d1d4dc">● '+esc((cur||'').replace('USDT',''))+' '+(pm>=0?'+':'')+cm(pm.toFixed(2))+'%</span>'+CMP.ov.map(o=>{const j=o.j||0,p=o.d.length?(o.d[o.d.length-1].c/o.d[j].c-1)*100:0;
-    return '<span style="color:'+o.col+'">● '+esc(o.s.replace('USDT',''))+' '+(p>=0?'+':'')+cm(p.toFixed(2))+'%<button data-rm="'+o.s+'">✕</button></span>'}).join('');el.style.display='flex'}
+    return '<span style="color:'+o.col+'">● '+esc(o.s.replace('USDT',''))+' '+(p>=0?'+':'')+cm(p.toFixed(2))+'%<button data-rm="'+o.s+'">✕</button></span>'}).join('');el.style.display='flex';if(typeof anLgPos==='function')anLgPos()}
 $('#cmplg').addEventListener('pointerdown',e=>e.stopPropagation(),true);
 $('#cmplg').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)cmpRmOv(b.dataset.rm)};
 /* --- разделённый экран --- */
@@ -2059,6 +2064,110 @@ $('#cmpp').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 $('#cmpb').onclick=()=>openCmp();
 /* основной график меняет таймфрейм/монету — обновляем сравнение */
 function cmpReload(){if(CMP.sp)cmpSplit(CMP.sp);const ov=CMP.ov.map(o=>o.s);CMP.ov.forEach(o=>cmpDrop(o.ser));CMP.ov=[];ov.forEach(s=>{if(s!==cur)cmpAddOv(s)});cmpLeg()}
+/* ================= 🧠 АНАЛИЗ МОНЕТЫ НА ГРАФИКЕ =================
+   Собирает в одну оценку: тренд на 1ч и 4ч, импульс, всплеск объёма, RSI, перевес покупателей/продавцов в стакане,
+   свежие новости, весь рынок (BTC и сколько монет растёт), фьючерсы (фандинг, открытый интерес, рыночные покупки).
+   Цели берутся из зон остановки (киты в стакане, прошлые объёмы, развороты); если зон нет — из волатильности (ATR). */
+var AN={on:LS.get('cbAn',false),ln:LS.get('cbAnL',true),open:LS.get('cbAnO',false),r:null,key:'',busy:0,t:0,gen:0};
+const ancl=(x,a,b)=>Math.max(a,Math.min(b,x));
+async function anRun(force){if(!AN.on||!cur||!chart)return;const sym=cur,mk=CM,key=mk+sym+S.tf;
+  if(!force&&AN.key===key&&(Date.now()-AN.t<60000||AN.busy))return;
+  const g=++AN.gen;AN.busy=1;if(AN.key!==key){AN.r=null;AN.key=key}anCard();
+  try{const fut=mk==='fut',fd=p=>fut?bjf(p).catch(()=>null):Promise.resolve(null);
+    const [H,d,bt,pi,oi,tk]=await Promise.all([szHist(mk,sym),apiD(mk,sym,1000).catch(()=>null),sym!=='BTCUSDT'?apiK(mk,'BTCUSDT','1h',8).catch(()=>null):null,
+      fd('/fapi/v1/premiumIndex?symbol='+sym),fd('/futures/data/openInterestHist?symbol='+sym+'&period=1h&limit=7'),fd('/futures/data/takerlongshortRatio?symbol='+sym+'&period=1h&limit=3')]);
+    if(g!==AN.gen||sym!==cur)return;
+    const h1=H.h1||[],h4=H.h4||[];if(h1.length<60)throw 0;
+    const price=lastC?lastC.close:(coins.get(sym)||{}).p||h1[h1.length-1].c,atr1=atrN(h1,24)||price*.01,atr4=atrN(h4,24)||atr1*2;
+    const cl1=h1.map(x=>x.c),cl4=h4.map(x=>x.c),n=cl1.length-1,P=[];
+    const add=(k,v,w,t)=>{if(v==null||isNaN(v))return;P.push({k,v:ancl(v,-1,1),w,t})};
+    /* тренд */
+    const e20=emaA(cl1,20),e50=emaA(cl1,50),t1=(e20[n]-e50[n])/(atr1*1.5);
+    add('t1',t1,.12,'Тренд 1ч: '+(t1>.2?'вверх':t1<-.2?'вниз':'боковик'));
+    if(cl4.length>60){const f20=emaA(cl4,20),f50=emaA(cl4,50),m=cl4.length-1,t4=(f20[m]-f50[m])/(atr4*1.5);add('t4',t4,.14,'Тренд 4ч: '+(t4>.2?'вверх':t4<-.2?'вниз':'боковик'))}
+    /* импульс */
+    const r4=(cl1[n]/cl1[n-4]-1),mom=r4*price/(atr1*3);add('mom',mom,.12,'Движение за 4ч: '+(r4>=0?'+':'')+cm((r4*100).toFixed(2))+'%');
+    if(candles.length>20){const c=candles,m=c.length-1,a=atrN(c,20)||1,mv=(c[m].c-c[m-10].c)/(a*4);add('tf',mv,.06,'Импульс на текущем ТФ: '+(mv>.2?'вверх':mv<-.2?'вниз':'слабый'))}
+    /* объём */
+    const q2=h1[n].q+h1[n-1].q,qb=h1.slice(-26,-2).reduce((a,x)=>a+x.q,0)/12||1,vr=q2/qb;
+    if(vr>=1.3)add('vol',(vr-1.2)/3*Math.sign(r4||1),.1,'Объём ×'+cm(vr.toFixed(1))+' к обычному — '+(r4>=0?'покупают':'продают'));
+    /* RSI */
+    const rsi=rsiLast(cl1.slice(-60));
+    if(rsi>=72)add('rsi',-(rsi-72)/14,.06,'RSI '+Math.round(rsi)+' — перегрев, возможен откат');else if(rsi<=28)add('rsi',(28-rsi)/14,.06,'RSI '+Math.round(rsi)+' — перепродан, возможен отскок');
+    /* стакан */
+    let B=[],A=[];if(d){B=(d.bids||[]).map(x=>[+x[0],+x[0]*+x[1]]);A=(d.asks||[]).map(x=>[+x[0],+x[0]*+x[1]])}
+    if(B.length&&A.length){const rg=Math.max(price*.015,atr1*2),sb=B.filter(x=>x[0]>=price-rg).reduce((s,x)=>s+x[1],0),sa=A.filter(x=>x[0]<=price+rg).reduce((s,x)=>s+x[1],0),im=sb+sa?sb/(sb+sa):.5;
+      add('ob',(im-.5)*3,.1,'Стакан рядом с ценой: покупатели '+Math.round(im*100)+'% / продавцы '+Math.round((1-im)*100)+'%')}
+    /* новости */
+    const nw=mktNews(sym);if(nw.n)add('news',nw.v/4,.14,'Новости за 6ч: '+nw.n+(nw.first?' — «'+ntxt(nw.first).slice(0,70)+'»':''));
+    /* весь рынок */
+    const all=[...coins.values()].filter(c=>!isStable(c)&&c.p>0).sort((a,b)=>b.vol-a.vol).slice(0,100),br=all.length?all.filter(c=>ch24(c)>0).length/all.length:.5;
+    let btc=0;if(bt&&bt.length>5){const a=+bt[bt.length-5][4],b=+bt[bt.length-1][4];btc=(b/a-1)*100}
+    add('mkt',(br-.5)*1.6*.5+ancl(btc/1.5,-1,1)*.5,.08,'Рынок: растут '+Math.round(br*100)+'% монет'+(sym!=='BTCUSDT'?', BTC за 4ч '+(btc>=0?'+':'')+cm(btc.toFixed(2))+'%':''));
+    /* фьючерсы */
+    if(pi&&pi.lastFundingRate!=null){const f=+pi.lastFundingRate;if(Math.abs(f)>=.0003)add('fund',-f/.0009,.04,'Фандинг '+cm((f*100).toFixed(3))+'% — '+(f>0?'толпа в лонгах':'толпа в шортах'))}
+    if(oi&&oi.length>3){const a=+oi[0].sumOpenInterestValue,b=+oi[oi.length-1].sumOpenInterestValue;if(a>0){const o=(b/a-1)*100;if(Math.abs(o)>=2)add('oi',o/12*Math.sign(r4||1),.06,'Открытый интерес '+(o>0?'+':'')+cm(o.toFixed(1))+'% за 6ч'+(o>0?' — в движение входят деньги':' — позиции закрывают'))}}
+    if(tk&&tk.length){const t=tk.reduce((a,x)=>a+ +x.buySellRatio,0)/tk.length;if(Math.abs(t-1)>=.08)add('tk',(t-1)/.5,.06,'Рыночные '+(t>1?'покупки':'продажи')+' сильнее в '+cm((t>1?t:1/t).toFixed(2))+' раза')}
+    /* итог */
+    const W=P.reduce((a,x)=>a+x.w,0)||1,dd=P.reduce((a,x)=>a+x.v*x.w,0)/W,up=dd>=0,side=Math.abs(dd)<.1;
+    const pro=P.filter(x=>Math.abs(x.v)>.2&&Math.sign(x.v)===Math.sign(dd)).length,con=P.filter(x=>Math.abs(x.v)>.2&&Math.sign(x.v)!==Math.sign(dd)).length;
+    const conf=side?0:Math.round(ancl(Math.abs(dd)*120*(pro>=4?1:.85)-con*4+25,5,95));
+    /* цели — зоны остановки по направлению */
+    const Z=szCalc(H,price,B,A).filter(z=>z.sc>=40),gap=atr1*.3;
+    const ahead=Z.filter(z=>z.up===up&&(up?z.lo>price+gap:z.hi<price-gap)).sort((a,b)=>up?a.lo-b.lo:b.hi-a.hi);
+    const back=Z.filter(z=>z.up!==up&&(up?z.hi<price-gap*.5:z.lo>price+gap*.5)).sort((a,b)=>up?b.hi-a.hi:a.lo-b.lo);
+    const sg=up?1:-1,proj=price+sg*atr1*Math.max(2,4*Math.abs(dd));
+    const tg1=ahead[0]?(up?ahead[0].lo:ahead[0].hi):proj,tg2=ahead[1]?(up?ahead[1].lo:ahead[1].hi):ahead[0]?null:price+sg*atr1*Math.max(3.5,7*Math.abs(dd));
+    const stop=back[0]?(up?back[0].lo-atr1*.2:back[0].hi+atr1*.2):price-sg*atr1*1.5;
+    const hrs=Math.pow(Math.abs(tg1-price)/atr1,2),eta=hrs<1?'до часа':Math.round(Math.max(1,hrs*.6))+'–'+Math.round(Math.max(2,hrs*1.6))+' ч';
+    const rng=side?{hi:(Z.filter(z=>z.up&&z.lo>price).sort((a,b)=>a.lo-b.lo)[0]||{}).lo,lo:(Z.filter(z=>!z.up&&z.hi<price).sort((a,b)=>b.hi-a.hi)[0]||{}).hi}:null;
+    AN.r={sym,price,up,side,conf,dd,P:P.sort((a,b)=>Math.abs(b.v*b.w)-Math.abs(a.v*a.w)),pro,con,tg1,tg2,stop,eta,z1:ahead[0],z2:ahead[1],zb:back[0],rng,fut,t:Date.now()};
+    AN.t=Date.now();
+  }catch(e){if(g===AN.gen)AN.r={err:1}}
+  finally{if(g===AN.gen){AN.busy=0;anCard()}}}
+const anPc=(p,b)=>{const v=(p/b-1)*100;return (v>=0?'+':'')+cm(v.toFixed(Math.abs(v)<1?2:1))+'%'};
+function anZtxt(z){if(!z)return '';const t=[];if(z.wu)t.push('🐋 кит '+fmtM(z.wu,1));else if(z.tags&&z.tags[0]&&z.tags[0].length<=30)t.push(z.tags[0]);return t.length?' ('+t.join(', ')+')':''}
+function anCard(){const el=$('#anc'),b=$('#anb');if(b)b.classList.toggle('on',AN.on);if(!el)return;
+  if(!AN.on||!cur){el.style.display='none';anLgPos();return}
+  const r=AN.r;let h='';
+  if(!r||r.sym!==cur&&!r.err)h='<div class="anh"><b>🧠 Анализирую '+esc((cur||'').replace('USDT',''))+'…</b><button data-a="x">✕</button></div><div class="anl">Смотрю тренд, объёмы, стакан, китов, новости, весь рынок'+(CM==='fut'?' и фьючерсы':'')+'</div>';
+  else if(r.err)h='<div class="anh"><b>🧠 Не удалось проанализировать</b><button data-a="re">⟳</button><button data-a="x">✕</button></div><div class="anl">Нет данных — проверьте интернет и нажмите ⟳</div>';
+  else{const col=r.side?'#ffd54f':r.up?'#26dc96':'#ff5c5c',dir=r.side?'↔ БОКОВИК':r.up?'▲ РОСТ':'▼ ПАДЕНИЕ';
+    h='<div class="anh"><b style="color:'+col+'">🧠 '+dir+'</b><span>'+(r.side?'нет явного направления':'уверенность '+r.conf)+'</span>'
+      +'<button data-a="ln" class="'+(AN.ln?'on':'')+'" title="Линии на графике">📏</button><button data-a="tg">'+(AN.open?'▴':'▾')+'</button><button data-a="re"'+(AN.busy?' disabled':'')+'>'+(AN.busy?'⏳':'⟳')+'</button><button data-a="x">✕</button></div>';
+    if(r.side)h+='<div class="anl">Скорее всего цена будет ходить '+(r.rng&&r.rng.lo?'от <b>'+fPr(r.rng.lo)+'</b> ('+anPc(r.rng.lo,r.price)+')':'')+(r.rng&&r.rng.hi?' до <b>'+fPr(r.rng.hi)+'</b> ('+anPc(r.rng.hi,r.price)+')':'')+'. Ждите выхода из диапазона.</div>';
+    else h+='<div class="anl">🎯 Цель 1: <b>'+fPr(r.tg1)+'</b> ('+anPc(r.tg1,r.price)+')'+(r.z1?anZtxt(r.z1):' по волатильности')
+      +(r.tg2?'<br>🎯 Цель 2: <b>'+fPr(r.tg2)+'</b> ('+anPc(r.tg2,r.price)+')'+anZtxt(r.z2):'')
+      +'<br>✖ Отмена прогноза: <b>'+fPr(r.stop)+'</b> ('+anPc(r.stop,r.price)+')'+(r.zb?anZtxt(r.zb):'')+'<br>⏱ Примерно за '+r.eta+' · сигналов за: '+r.pro+', против: '+r.con+'</div>';
+    if(AN.open)h+='<div class="anw">'+r.P.map(x=>'<div><i style="color:'+(Math.abs(x.v)<.15?'#8b93a7':x.v>0?'#26dc96':'#ff5c5c')+'">'+(Math.abs(x.v)<.15?'•':x.v>0?'▲':'▼')+'</i>'+esc(x.t)+'</div>').join('')
+      +(r.fut?'':'<div class="anf">На споте нет фьючерсных данных (фандинг, открытый интерес) — на фьючерсах анализ точнее.</div>')
+      +'<div class="anf">Обновлено '+new Date(r.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+' · авто раз в минуту. Это оценка вероятности, а не гарантия — ставьте стоп.</div></div>'}
+  el.innerHTML=h;el.style.display='block';anLgPos()}
+function anLgPos(){const c=$('#cmplg'),a=$('#anc'),st=$('#stat'),vis=a&&a.style.display==='block';if(c)c.style.top=(vis?a.offsetTop+a.offsetHeight+4:44)+'px';
+  /* таблица объёмов не должна прятаться под карточкой анализа — сдвигаем её вниз, пока карточка открыта */
+  if(st){st.style.marginTop='0px';if(vis&&st.style.display!=='none'){const ra=a.getBoundingClientRect(),rs=st.getBoundingClientRect();if(rs.left<ra.right&&rs.right>ra.left&&rs.top<ra.bottom&&rs.bottom>ra.top)st.style.marginTop=(ra.bottom-rs.top+6)+'px'}}}
+$('#anc').addEventListener('pointerdown',e=>e.stopPropagation(),true);
+$('#anc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+  if(a==='x')anToggle(false);else if(a==='re')anRun(true);else if(a==='tg'){AN.open=!AN.open;LS.set('cbAnO',AN.open);anCard()}
+  else if(a==='ln'){AN.ln=!AN.ln;LS.set('cbAnL',AN.ln);anCard()}};
+function anToggle(on){AN.on=on;LS.set('cbAn',on);if(on){anRun(true);toast('🧠 Анализ: прогноз направления, цели и отмена прямо на графике')}anCard()}
+$('#anb').onclick=()=>anToggle(!AN.on);
+setInterval(()=>{if(AN.on&&cur&&$('#cv').style.display!=='none'&&!document.hidden)anRun()},15000);
+/* линии на графике: цели, отмена и стрелка от цены к цели */
+function drawAN(w,h,right){const r=AN.r;if(!AN.on||!AN.ln||!r||r.err||r.sym!==cur||AN.key!==CM+cur+S.tf||!series)return;
+  const Y=p=>p==null?null:series.priceToCoordinate(p);ox.save();ox.font='700 11px system-ui';ox.textBaseline='middle';
+  const line=(p,col,txt,dash)=>{const y=Y(p);if(y==null||y<0||y>h)return;ox.setLineDash(dash||[]);ox.strokeStyle=col;ox.lineWidth=1.6;ox.beginPath();ox.moveTo(0,y);ox.lineTo(right,y);ox.stroke();ox.setLineDash([]);
+    const tw=ox.measureText(txt).width+12,x=right-tw-48;ox.fillStyle=col;ox.beginPath();ox.roundRect?ox.roundRect(x,y-9,tw,18,9):ox.rect(x,y-9,tw,18);ox.fill();ox.fillStyle='#0b0e14';ox.fillText(txt,x+6,y)};
+  if(r.side){if(r.rng){line(r.rng.hi,'rgba(255,213,79,.9)','↔ верх '+fPr(r.rng.hi),[6,4]);line(r.rng.lo,'rgba(255,213,79,.9)','↔ низ '+fPr(r.rng.lo),[6,4])}ox.restore();return}
+  const gc=r.up?'#26dc96':'#ff5c5c';
+  line(r.tg1,gc,'🎯 1 · '+fPr(r.tg1)+' · '+anPc(r.tg1,r.price),[7,4]);
+  if(r.tg2)line(r.tg2,r.up?'rgba(38,220,150,.65)':'rgba(255,92,92,.65)','🎯 2 · '+fPr(r.tg2),[3,4]);
+  line(r.stop,'#ffb74d','✖ отмена · '+fPr(r.stop),[2,3]);
+  /* стрелка прогноза */
+  const p0=lastC?lastC.close:r.price,y0=Y(p0),y1=Y(r.tg1);
+  if(y0!=null&&y1!=null){const x=right-24;ox.strokeStyle=gc;ox.fillStyle=gc;ox.lineWidth=3;ox.globalAlpha=.85;ox.beginPath();ox.moveTo(x,y0);ox.lineTo(x,y1+(r.up?8:-8));ox.stroke();
+    ox.beginPath();ox.moveTo(x,y1);ox.lineTo(x-7,y1+(r.up?11:-11));ox.lineTo(x+7,y1+(r.up?11:-11));ox.closePath();ox.fill()}
+  ox.restore()}
 /* ---------- авто-фигуры теханализа ---------- */
 let PLEG=null,PATS=[],patT=0,PSRC=null,PC=null,pcT=0,pcKey='';
 /* фигуры не ищем на таймфрейме МЕНЬШЕ графика: на дневном фигуры с 4ч сжимаются и «прилипают» — тогда берём свечи самого графика */
@@ -2281,6 +2390,7 @@ function draw0(){
         ox.fillStyle=w.side==='b'?'rgba(38,166,154,.30)':'rgba(239,83,80,.30)';ox.fillRect(right-len,y-hh/2,len,hh)})}
   }
   if(S.sz!==false){if(now-szT>1000){szT=now;szUpd()}drawSZ(w,h,right)}
+  if(typeof AN!=='undefined'&&AN.on)drawAN(w,h,right);
   fading.forEach(f=>paint(f,1-(now-f.t)/1400,0));
   list.forEach(wl=>{const age=now-(seen.get(wl.key)||0);paint(wl,1,age<800?1-age/800:0)});
   const placed=[];ox.font='600 11px system-ui';ox.textAlign='left';ox.textBaseline='middle';
