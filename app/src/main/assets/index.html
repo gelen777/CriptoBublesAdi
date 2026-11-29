@@ -1550,7 +1550,7 @@ async function openChart(sym,view){
     vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol',lastValueVisible:false,priceLineVisible:false});
     chart.priceScale('vol').applyOptions({scaleMargins:{top:.82,bottom:0}});
     rebuildInd();
-    chart.subscribeCrosshairMove(legend);chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{if(cmpNT)return;cmpNT=requestAnimationFrame(()=>{cmpNT=0;cmpNorm();cmpSync()})});
+    chart.subscribeCrosshairMove(legend);chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{if(CMP.ov.length){clearTimeout(cmpNT);cmpNT=setTimeout(cmpNorm,300)}if(CMP.sp&&c2&&cmpLead==='m'&&!c2Raf)c2Raf=requestAnimationFrame(()=>{c2Raf=0;cmpSync()})});
   }
   chart.applyOptions({watermark:{visible:false}});
   load();
@@ -1919,13 +1919,18 @@ $('#cmps').onclick=e=>{const b=e.target.closest('button,.cmpr');if(!b)return;
 async function cmpAddOv(sym){if(!chart)return;if(CMP.ov.some(o=>o.s===sym))return toast('Уже на графике');
   if(CMP.ov.length>=3){toast('Можно наложить до 3 монет — уберите одну ✕');return}
   const col=CMPC.find(c=>!CMP.ov.some(o=>o.col===c))||CMPC[0];
-  const o={s:sym,col,d:[],ser:chart.addLineSeries({color:col,lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false})};CMP.ov.push(o);
+  const ser=cmpSer();ser.applyOptions({color:col,visible:true});const o={s:sym,col,d:[],ser};CMP.ov.push(o);
   try{o.d=await cmpK(sym)}catch(e){toast('Не удалось загрузить '+sym)}cmpNorm();cmpLeg()}
-function cmpRmOv(sym){const i=CMP.ov.findIndex(o=>o.s===sym);if(i<0)return;try{chart.removeSeries(CMP.ov[i].ser)}catch(e){}CMP.ov.splice(i,1);cmpLeg()}
+/* удаляем линию безопасно: сначала прячем, саму серию убираем после отрисовки (иначе библиотека падала посреди кадра) */
+/* линии не удаляем из графика, а прячем и используем снова: удаление серии в lightweight-charts 4.1 ломает отрисовку перекрестия */
+var cmpPool={ch:null,a:[]};function cmpSer(){if(cmpPool.ch!==chart)cmpPool={ch:chart,a:[]};const f=cmpPool.a.find(x=>!x.busy);if(f){f.busy=1;return f.ser}
+  const ser=chart.addLineSeries({lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});cmpPool.a.push({ser,busy:1});return ser}
+function cmpDrop(ser){try{ser.setData([]);ser.applyOptions({visible:false})}catch(e){}const f=cmpPool.a.find(x=>x.ser===ser);if(f)f.busy=0}
+function cmpRmOv(sym){const i=CMP.ov.findIndex(o=>o.s===sym);if(i<0)return;cmpDrop(CMP.ov[i].ser);CMP.ov.splice(i,1);cmpLeg()}
 /* пересчёт: все линии начинаются от цены основной монеты на левом краю видимой области */
 var cmpNT=0;function cmpNorm(){if(!CMP.ov.length||!chart||!candles.length)return;const r=chart.timeScale().getVisibleLogicalRange();
   const i0=Math.max(0,Math.min(candles.length-1,Math.ceil(r?r.from:0))),t0=candles[i0].t,base=candles[i0].c;
-  CMP.ov.forEach(o=>{if(!o.d.length)return;let j=o.d.findIndex(x=>x.t>=t0);if(j<0)j=o.d.length-1;const f=base/o.d[j].c;o.f=f;o.j=j;
+  CMP.ov.forEach(o=>{if(!o.d.length)return;let j=o.d.findIndex(x=>x.t>=t0);if(j<0)j=o.d.length-1;const f=base/o.d[j].c;if(o.f&&o.j===j&&Math.abs(f/o.f-1)<1e-4)return;o.f=f;o.j=j;
     o.ser.setData(o.d.map(x=>({time:x.t,value:x.c*f})))});cmpLeg()}
 function cmpLeg(){const el=$('#cmplg');if(!CMP.ov.length){el.style.display='none';return}
   const r=chart&&chart.timeScale().getVisibleLogicalRange(),i0=Math.max(0,Math.min(candles.length-1,Math.ceil(r?r.from:0))),pm=candles.length?(candles[candles.length-1].c/candles[i0].c-1)*100:0;
@@ -1934,7 +1939,9 @@ function cmpLeg(){const el=$('#cmplg');if(!CMP.ov.length){el.style.display='none
 $('#cmplg').addEventListener('pointerdown',e=>e.stopPropagation(),true);
 $('#cmplg').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)cmpRmOv(b.dataset.rm)};
 /* --- разделённый экран --- */
-var c2=null,s2=null,c2Sync=false,c2Poll=null;
+var c2=null,s2=null,c2Sync=false,c2Poll=null,c2Raf=0,cmpLead='m';
+/* кто ведёт синхронизацию — тот график, которого касается палец (без этого графики дёргали друг друга по кругу) */
+$('#main').addEventListener('pointerdown',()=>{cmpLead='m'},true);$('#cmpc').addEventListener('pointerdown',()=>{cmpLead='c2'},true);
 async function cmpSplit(sym){CMP.sp=sym;const P=$('#cmpp');P.style.display='flex';$('#cmpdiv').style.display='block';
   if(!CMP.h)CMP.h=Math.round($('#cv').clientHeight*.38);cmpSetH(CMP.h);
   $('#cmpt').textContent=sym.replace('USDT','/USDT')+' · '+(({'1m':'1м','5m':'5м','15m':'15м','1h':'1ч','4h':'4ч','1d':'1д','1w':'1н'})[S.tf]||S.tf);
@@ -1942,14 +1949,14 @@ async function cmpSplit(sym){CMP.sp=sym;const P=$('#cmpp');P.style.display='flex
       rightPriceScale:{borderColor:'#2a2e39'},timeScale:{borderColor:'#2a2e39',timeVisible:true,secondsVisible:false},crosshair:{mode:0},localization:{locale:'ru-RU'}});
     s2=c2.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
     /* синхронизация времени в обе стороны */
-    c2.timeScale().subscribeVisibleTimeRangeChange(r=>{if(c2Sync||!r||!chart)return;c2Sync=true;try{chart.timeScale().setVisibleRange(r)}catch(e){}c2Sync=false});
+    c2.timeScale().subscribeVisibleTimeRangeChange(r=>{if(c2Sync||!r||!chart||!CMP.sp||cmpLead!=='c2')return;c2Sync=true;try{chart.timeScale().setVisibleRange(r)}catch(e){}c2Sync=false});
     chartTheme()}
   s2.setData([]);let d=[];try{d=await cmpK(sym)}catch(e){toast('Не удалось загрузить '+sym)}
   if(CMP.sp!==sym||!d.length)return;const p=cmpPrec(d[d.length-1].c);s2.applyOptions({priceFormat:{type:'price',precision:p,minMove:1/10**p}});
   s2.setData(d.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c})));cmpSync();
   clearInterval(c2Poll);c2Poll=setInterval(async()=>{if(!CMP.sp||document.hidden)return;try{const k=await apiK(CM,CMP.sp,S.tf,2);(k||[]).forEach(r=>s2.update({time:r[0]/1000,open:+r[1],high:+r[2],low:+r[3],close:+r[4]}))}catch(e){}},5000)}
-function cmpSync(){if(!c2||!chart||c2Sync)return;const r=chart.timeScale().getVisibleRange();if(!r)return;c2Sync=true;try{c2.timeScale().setVisibleRange(r)}catch(e){}c2Sync=false}
-function cmpCloseSplit(){CMP.sp=null;clearInterval(c2Poll);$('#cmpp').style.display='none';$('#cmpdiv').style.display='none'}
+function cmpSync(){if(!c2||!chart||c2Sync||!CMP.sp)return;const r=chart.timeScale().getVisibleRange();if(!r)return;c2Sync=true;try{c2.timeScale().setVisibleRange(r)}catch(e){}c2Sync=false}
+function cmpCloseSplit(){CMP.sp=null;clearInterval(c2Poll);cancelAnimationFrame(c2Raf);c2Raf=0;cmpLead='m';if(c2){try{c2.remove()}catch(e){}c2=null;s2=null}$('#cmpp').style.display='none';$('#cmpdiv').style.display='none'}
 function cmpSetH(h){const H=$('#cv').clientHeight,top=$('#bar').offsetHeight;h=Math.max(110,Math.min(H-top-150,h));CMP.h=h;$('#cmpp').style.height=h+'px'}
 /* разделитель: тянем пальцем вверх/вниз */
 {const dv=$('#cmpdiv');let y0=0,h0=0,on=false;
@@ -1964,7 +1971,7 @@ $('#cmpp').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   else if(b.id==='cmpchg'){CMP.mode='split';openCmp()}};
 $('#cmpb').onclick=()=>openCmp();
 /* основной график меняет таймфрейм/монету — обновляем сравнение */
-function cmpReload(){if(CMP.sp)cmpSplit(CMP.sp);const ov=CMP.ov.map(o=>o.s);CMP.ov.forEach(o=>{try{chart.removeSeries(o.ser)}catch(e){}});CMP.ov=[];ov.forEach(s=>{if(s!==cur)cmpAddOv(s)});cmpLeg()}
+function cmpReload(){if(CMP.sp)cmpSplit(CMP.sp);const ov=CMP.ov.map(o=>o.s);CMP.ov.forEach(o=>cmpDrop(o.ser));CMP.ov=[];ov.forEach(s=>{if(s!==cur)cmpAddOv(s)});cmpLeg()}
 /* ---------- авто-фигуры теханализа ---------- */
 let PLEG=null,PATS=[],patT=0,PSRC=null,PC=null,pcT=0,pcKey='';
 /* фигуры не ищем на таймфрейме МЕНЬШЕ графика: на дневном фигуры с 4ч сжимаются и «прилипают» — тогда берём свечи самого графика */
