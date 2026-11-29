@@ -1278,7 +1278,7 @@ async function openBrk(sym){
 /* режим «🎯 Топ пробоев» в пузырях: держим результаты свежими */
 setInterval(()=>{if(AS.sort==='brk'&&!BRK.busy&&coins.size>20&&(BRK.mk!==AS.mkt||Date.now()-BRK.t>300000))brkScan()},20000);
 /* ---------- список монет справа — как список рынков в приложении Binance ---------- */
-let blTab=LS.get('cbBlT','all');if(!['all','brk','fav'].includes(blTab))blTab='all';let blSort=LS.get('cbBlS','ch'),blDir=LS.get('cbBlD',-1),blQ='';
+let blTab=LS.get('cbBlT','all');if(!['all','brk','mkt','fav'].includes(blTab))blTab='all';let blSort=LS.get('cbBlS','ch'),blDir=LS.get('cbBlD',-1),blQ='';
 const ch24=c=>c.o?(c.p/c.o-1)*100:0;
 const fVolRu=v=>v>=1e9?cm((v/1e9).toFixed(2))+' млрд':v>=1e6?cm((v/1e6).toFixed(2))+' млн':v>=1e3?cm((v/1e3).toFixed(2))+' тыс':cm(String(Math.round(v)));
 const fPr=p=>cm(String(+(+p).toPrecision(p>=1000?7:p>=1?5:4)));
@@ -1317,15 +1317,16 @@ function listLogo(c){
 function renderBL(){
   const el=$('#blist');if(!el||el.classList.contains('off'))return;
   if(!el._k){el._k=1;el.innerHTML='<div class="bs"><input id="blq" placeholder="🔍 Поиск" autocomplete="off"><button class="bx" title="Закрыть список">✕</button></div>'
-    +'<div class="bh">'+[['all','Все'],['brk','🎯 Пробои'],['fav','Избранное']].map(([k,l])=>'<button data-t="'+k+'">'+l+'</button>').join('')+'</div>'
+    +'<div class="bh">'+[['all','Все'],['brk','🎯 Пробои'],['mkt','🧠 Анализ'],['fav','Избранное']].map(([k,l])=>'<button data-t="'+k+'">'+l+'</button>').join('')+'</div>'
     +'<div class="bq"><span></span><button class="bqx">✕ Сбросить поиск</button></div><div class="bsort"><span><span data-o="name">Название</span> / <span data-o="vol">Объём</span></span><span><span data-o="price">Цена</span> / <span data-o="ch">Изм. 24ч</span></span></div><div class="bl"></div>';
     $('#blq').oninput=e=>{blQ=e.target.value;renderBL()}}
   el.querySelectorAll('.bh [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===blTab));
   el.querySelectorAll('.bsort [data-o]').forEach(x=>{const on=x.dataset.o===blSort;x.classList.toggle('on',on);x.textContent=x.textContent.replace(/ [▲▼]$/,'')+(on?(blDir<0?' ▼':' ▲'):'')});
   const L=el.querySelector('.bl'),st=L.scrollTop,v=blData(),fut=AS.mkt==='fut';
   const qq=blQ.trim(),qb=el.querySelector('.bq');
-  el.querySelector('.bsort').style.display=blTab==='brk'?'none':'';
+  el.querySelector('.bsort').style.display=blTab==='brk'||blTab==='mkt'?'none':'';
   if(blTab==='brk'){qb.style.display='none';brkView(L,qq.toUpperCase());L.querySelectorAll('.br').forEach(r=>{const c=coins.get(r.dataset.s),sp=r.querySelector('.lgs');if(c&&sp)sp.replaceWith(listLogo(c))});L.scrollTop=st;return}
+  if(blTab==='mkt'){qb.style.display='none';mktView(L,qq.toUpperCase());L.querySelectorAll('.br').forEach(r=>{const c=coins.get(r.dataset.s),sp=r.querySelector('.lgs');if(c&&sp)sp.replaceWith(listLogo(c))});L.scrollTop=st;return}
   qb.style.display=qq?'flex':'none';if(qq)qb.firstChild.textContent='Поиск «'+qq+'»: найдено '+v.length;
   L.innerHTML=v.length?v.map(c=>{const d=ch24(c),sg=sigOf(c);
     return '<div class="br" data-s="'+c.s+'"><span class="lgs"></span>'
@@ -1341,6 +1342,7 @@ function renderBL(){
 $('#blist').onclick=e=>{
   const o=e.target.closest('[data-o]');if(o){if(blSort===o.dataset.o)blDir=-blDir;else{blSort=o.dataset.o;blDir=o.dataset.o==='name'?1:-1}LS.set('cbBlS',blSort);LS.set('cbBlD',blDir);$('#blist .bl').scrollTop=0;renderBL();return}
   const b=e.target.closest('button');
+  if(b&&(b.dataset.mdir||b.id==='mgo')){if(b.dataset.mdir){MKT.dir=b.dataset.mdir;LS.set('cbMktD',MKT.dir)}if(b.id==='mgo')MKT.t=0;renderBL();return}
   if(b&&(b.dataset.btf||b.dataset.bdir||b.dataset.bsort||b.dataset.btop||b.id==='bkgo')){const cf=BRK.cfg;
     if(b.dataset.btf&&cf.tf!==b.dataset.btf){cf.tf=b.dataset.btf;BRK.gen++;BRK.busy=false;BRK.res=[]}
     if(b.dataset.bdir)cf.dir=b.dataset.bdir;if(b.dataset.bsort)cf.sort=b.dataset.bsort;
@@ -1351,6 +1353,91 @@ $('#blist').onclick=e=>{
     else if(b.id==='blfull'){$('#blist').classList.toggle('full');b.textContent=$('#blist').classList.contains('full')?'⤡':'⤢';renderBL()}
     else if(b.classList.contains('bx')){if(blQ){blQ='';$('#blq').value='';renderBL()}else{blOpen=false;applyBL()}}return}
   const r=e.target.closest('.br');if(r){if(r.dataset.b)openBrk(r.dataset.s);else openCoin(r.dataset.s)}};
+/* ================= 🧠 АНАЛИЗ РЫНКА =================
+   Топ-10 монет, на которых сейчас сходится больше всего сигналов: движение цены, всплеск объёма, свежие новости,
+   фьючерсы (фандинг, открытый интерес, перекос покупателей/продавцов), перегрев по RSI и «в тренде» (CoinGecko).
+   Это оценка вероятности по данным, а не гарантия. */
+const MKT={res:[],t:0,mk:'',busy:false,done:0,tot:0,gen:0,dir:LS.get('cbMktD','all'),tr:null,trT:0};
+const mclamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+async function mktTrend(){if(MKT.tr&&Date.now()-MKT.trT<6e5)return MKT.tr;
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);const d=await fetch('https://api.coingecko.com/api/v3/search/trending',{signal:c.signal}).then(r=>r.json());clearTimeout(t);
+    MKT.tr=new Set((d.coins||[]).map(x=>String(x.item&&x.item.symbol||'').toUpperCase()).filter(Boolean))}catch(e){MKT.tr=MKT.tr||new Set()}MKT.trT=Date.now();return MKT.tr}
+function mktNews(s){let v=0,n=0,first=null;const now=Date.now();
+  NEWS.forEach(x=>{if(now-x.t>6*36e5||!x.syms.includes(s))return;n++;const w=Math.max(.3,1-(now-x.t)/(6*36e5))*(x.urgent?1.5:1)*Math.min(3,x.imp||1);
+    if(x.dir==='buy')v+=w;else if(x.dir==='sell')v-=w;if(!first||(x.imp||0)>(first.imp||0))first=x});
+  return {v,n,first}}
+/* 1-й проход: только свечи (дёшево) */
+function mktBase(k,c){if(!k||k.length<30)return null;const cl=k.map(r=>+r[4]),hi=k.map(r=>+r[2]),lo=k.map(r=>+r[1]>0?+r[3]:0),vo=k.map(r=>+r[5]),n=k.length-1;
+  const atrp=k.slice(-25,-1).reduce((a,r)=>a+(+r[2]-+r[3])/(+r[4]||1),0)/24||.01;
+  const ret1=cl[n]/cl[n-1]-1,ret4=cl[n]/cl[n-4]-1,ret12=cl[n]/cl[n-12]-1;
+  const v2=vo[n]+vo[n-1],vb=vo.slice(-26,-2).reduce((a,b)=>a+b,0)/12||1,volR=v2/vb,rsi=rsiLast(cl.slice(-60));
+  const mom=mclamp(ret4/(atrp*3.2),-1,1)*.7+mclamp(ret12/(atrp*6),-1,1)*.3;
+  const dirV=Math.sign(ret1+ret4),spike=mclamp((volR-1.2)/3,0,1)*dirV;
+  const rs=rsi>74?-mclamp((rsi-74)/14,0,1):rsi<26?mclamp((26-rsi)/14,0,1):0;
+  return {mom,spike,volR,rsi,rs,ret1:ret1*100,ret4:ret4*100,atrp:atrp*100,pre:Math.abs(mom)*.45+Math.abs(spike)*.55}}
+async function mktScan(){
+  if(MKT.busy||!coins.size)return;const g=++MKT.gen,mk=AS.mkt;MKT.busy=true;
+  const list=[...coins.values()].filter(c=>!c.st&&!isStable(c)&&!isStock(c)&&!LISTS.block.includes(c.s)&&c.p>0).sort((a,b)=>b.vol-a.vol);
+  {const nw=new Set();NEWS.forEach(x=>{if(Date.now()-x.t<6*36e5)x.syms.forEach(y=>nw.add(y))});   /* монеты со свежими новостями берём даже если они не в топе по объёму */
+   const top=list.slice(0,70),ex=list.slice(70).filter(c=>nw.has(c.s)).slice(0,15);list.length=0;list.push(...top,...ex)}
+  MKT.tot=list.length;MKT.done=0;const out=[];let idx=0;
+  const trP=mktTrend(),frP=bjf('/fapi/v1/premiumIndex').catch(()=>[]);
+  try{
+    const worker=async()=>{while(idx<list.length&&g===MKT.gen){const c=list[idx++];
+      try{const k=await apiK(mk,c.s,'1h',60);const r=mktBase(k,c);if(r){r.s=c.s;r.c=c;out.push(r)}}catch(e){}MKT.done++}};
+    await Promise.all([worker(),worker(),worker(),worker()]);if(g!==MKT.gen)return;
+    const tr=await trP,fr={};try{(await frP||[]).forEach(x=>{fr[x.symbol]=+x.lastFundingRate})}catch(e){}
+    /* новости и «в тренде» подмешиваем ко всем, фьючерсные данные — только к лучшим 24 кандидатам */
+    out.forEach(r=>{const nw=mktNews(r.s);r.nw=nw;r.nv=mclamp(nw.v/4,-1,1);r.hot=tr.has(r.c.n.toUpperCase());r.pre+=Math.abs(r.nv)*.6+(r.hot?.15:0)});
+    out.sort((a,b)=>b.pre-a.pre);const top=out.slice(0,24);let j=0;
+    const w2=async()=>{while(j<top.length&&g===MKT.gen){const r=top[j++];if(!(r.s in fr)&&!(fr[r.s]===0))continue;
+      r.fr=fr[r.s];
+      try{const oi=await bjf('/futures/data/openInterestHist?symbol='+r.s+'&period=1h&limit=7');if(oi&&oi.length>3){const a=+oi[0].sumOpenInterestValue,b=+oi[oi.length-1].sumOpenInterestValue;if(a>0)r.oi=(b/a-1)*100}}catch(e){}
+      try{const tk=await bjf('/futures/data/takerlongshortRatio?symbol='+r.s+'&period=1h&limit=3');if(tk&&tk.length){r.tk=tk.reduce((a,x)=>a+ +x.buySellRatio,0)/tk.length}}catch(e){}}};
+    await Promise.all([w2(),w2(),w2()]);if(g!==MKT.gen)return;
+    top.forEach(r=>mktScore(r));
+    const fin=top.filter(r=>r.sc>0).sort((a,b)=>b.sc-a.sc);
+    MKT.res=fin.slice(0,30);MKT.mk=mk;MKT.t=Date.now();if(blOpen)renderBL();
+  }finally{if(g===MKT.gen)MKT.busy=false}}
+function mktScore(r){
+  /* направление: взвешенная сумма сигналов; каждый сигнал от −1 (падение) до +1 (рост) */
+  const P=[];const add=(k,v,w,t)=>{if(v==null||isNaN(v))return;P.push({k,v,w,t})};
+  add('mom',r.mom,.22);add('vol',r.spike,.2);add('news',r.nw.n?r.nv:null,.26);add('rsi',r.rs,.08);
+  if(r.fr!=null)add('fund',-mclamp(r.fr/.0009,-1,1),.08);                        // перегретый фандинг = толпа в лонгах → риск падения
+  if(r.oi!=null)add('oi',mclamp(r.oi/12,-1,1)*Math.sign(r.ret4||r.ret1||1),.1);  // рост OI по направлению цены = тренд усиливается
+  if(r.tk!=null)add('tk',mclamp((r.tk-1)/.5,-1,1),.1);                           // перекос рыночных покупок/продаж
+  const W=P.reduce((a,x)=>a+x.w,0)||1,d=P.reduce((a,x)=>a+x.v*x.w,0)/W;
+  const agree=P.filter(x=>Math.abs(x.v)>.25&&Math.sign(x.v)===Math.sign(d)).length,against=P.filter(x=>Math.abs(x.v)>.25&&Math.sign(x.v)!==Math.sign(d)).length;
+  const act=mclamp((r.volR-1)/3,0,1)*.4+Math.min(1,r.nw.n/3)*.3+(r.hot?.2:0)+mclamp(Math.abs(r.ret4)/(r.atrp*3),0,1)*.1;
+  r.dir=d>=0?'up':'dn';r.d=d;r.sc=Math.round(mclamp((Math.abs(d)*70+act*30)*(agree>=3?1:.8)-against*4,0,99));r.P=P;r.agree=agree;r.against=against;
+  if(Math.abs(d)<.12)r.sc=0}
+function mktTags(r){const t=[],up=r.dir==='up';
+  if(r.volR>=1.5)t.push('📊 объём ×'+cm(r.volR.toFixed(1)));
+  if(r.nw.n){const f=r.nw.first;t.push('📰 '+r.nw.n+' нов.'+(f?' · '+(f.dir==='buy'?'позитив':f.dir==='sell'?'негатив':'нейтрально'):''))}
+  if(r.hot)t.push('🔥 в трендах поиска');
+  if(Math.abs(r.ret4)>=1.5)t.push((r.ret4>0?'▲ ':'▼ ')+cm(Math.abs(r.ret4).toFixed(1))+'% за 4ч');
+  if(r.tk!=null&&Math.abs(r.tk-1)>.12)t.push(r.tk>1?'📗 покупают активнее':'📕 продают активнее');
+  if(r.oi!=null&&Math.abs(r.oi)>=3)t.push('OI '+(r.oi>0?'+':'')+cm(r.oi.toFixed(1))+'%');
+  if(r.fr!=null&&Math.abs(r.fr)>=.0005)t.push(r.fr>0?'⚠ фандинг высокий — толпа в лонгах':'⚠ фандинг отрицательный — толпа в шортах');
+  if(r.rsi>=74)t.push('RSI '+Math.round(r.rsi)+' — перегрев');else if(r.rsi<=26)t.push('RSI '+Math.round(r.rsi)+' — перепродан');
+  return t}
+function mktView(L,q){
+  const stale=MKT.mk!==AS.mkt||Date.now()-MKT.t>240000;if(stale&&!MKT.busy&&coins.size>20)mktScan();
+  const ch=(v,l)=>'<button class="bk'+(MKT.dir===v?' on':'')+'" data-mdir="'+v+'">'+l+'</button>';
+  let v=MKT.mk===AS.mkt?MKT.res:[];if(MKT.dir!=='all')v=v.filter(r=>r.dir===MKT.dir);if(q)v=v.filter(r=>r.s.includes(q));v=v.slice(0,10);
+  const prog=MKT.busy?'<div class="bkpr"><i style="width:'+(MKT.tot?MKT.done/MKT.tot*100:0)+'%"></i></div><div class="bkh">⏳ Анализирую '+MKT.done+' из '+MKT.tot+' монет…</div>'
+    :MKT.t?'<div class="bkh">Обновлено '+new Date(MKT.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+' · авто каждые 4 мин</div>':'';
+  const head='<div class="bkc">'+ch('all','Все')+ch('up','▲ Рост')+ch('dn','▼ Падение')+'<span class="bks"></span><button class="bk" id="mgo"'+(MKT.busy?' disabled':'')+'>🔄</button></div>'+prog;
+  const row=(r,i)=>{const up=r.dir==='up',col=up?'#26dc96':'#ff4646',scc=r.sc>=70?'#26dc96':r.sc>=50?'#ffd54f':'#8b93a7';
+    return '<div class="br bkr" data-s="'+r.s+'"><span class="bkn">'+(i+1)+'</span><span class="lgs"></span>'
+      +'<div class="bm"><div><b>'+esc(r.s)+'</b><em style="color:'+col+';border-color:'+col+'">'+(up?'▲ РОСТ':'▼ ПАДЕНИЕ')+'</em></div>'
+      +'<small>'+mktTags(r).map(esc).join(' · ')+'</small>'
+      +'<small>Сигналов за: '+r.agree+(r.against?' · против: '+r.against:'')+' · цена '+fPr(r.c.p)+'</small></div>'
+      +'<div class="bp"><b class="bksc" style="color:'+scc+';border-color:'+scc+'">'+r.sc+'</b><span style="color:#8b93a7;font-size:10.5px">уверен.</span></div></div>'};
+  L.innerHTML=head+(v.length?v.map(row).join(''):'<div class="pad" style="font-size:13px;color:#8b93a7;text-align:center;padding:24px 12px">'+(!coins.size?'⏳ Загружаю монеты…':MKT.busy?'Собираю данные…':'Сейчас нет монет с чёткими сигналами')+'</div>')
+    +'<div class="bkh" style="padding:12px 10px 18px;line-height:1.45">Оценка 0–100 собирается из: движения цены, всплеска объёма, свежих новостей за 6ч, фандинга, открытого интереса и перекоса покупок/продаж на фьючерсах, перегрева по RSI и трендов поиска. '
+    +'Это вероятность по данным, а не гарантия — перед входом смотрите график и ставьте стоп. Соцсети (Twitter, Telegram) не анализируются: бесплатных данных по ним нет.</div>'}
+setInterval(()=>{if(blOpen&&blTab==='mkt'&&!MKT.busy&&coins.size>20&&(MKT.mk!==AS.mkt||Date.now()-MKT.t>240000))mktScan()},20000);
 /* список монет спрятан в кнопку ☰ сверху и открывается поверх пузырей */
 let blOpen=false;
 function applyBL(){const el=$('#blist');if(!blOpen&&blQ){blQ='';const q=$('#blq');if(q)q.value=''}el.classList.toggle('off',!blOpen);el.classList.add('full');$('#blopen').style.display='none';$('#blst').classList.toggle('on',blOpen);if(blOpen){$('#blist .bl')&&($('#blist .bl').scrollTop=0);renderBL()}}
