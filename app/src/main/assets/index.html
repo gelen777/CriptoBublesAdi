@@ -39,6 +39,19 @@ button{cursor:pointer}
 #panel label{display:flex;gap:6px;align-items:center;font-size:13px;color:#aab2c5}
 #panel input[type=number]{width:110px}
 #wrap{display:flex;flex:1;min-height:0}
+#cmpdiv{display:none;height:16px;flex:none;background:#0f131b;cursor:row-resize;touch-action:none;position:relative;border-top:1px solid #2a3142;border-bottom:1px solid #2a3142}
+#cmpdiv i{position:absolute;left:50%;top:5px;width:46px;height:5px;margin-left:-23px;border-radius:3px;background:#5d6673}#cmpdiv.on i{background:#2962ff}
+#cmpp{display:none;flex:none;flex-direction:column;min-height:0;background:#131722}#cmpc{flex:1;min-height:0;position:relative}
+#cmpp .cmpbar{display:flex;gap:6px;align-items:center;padding:4px 8px;font-size:13px;color:#d1d4dc}#cmpp .cmpbar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cmpp .cmpbar button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:8px;padding:4px 9px;font-size:12.5px}
+#cmplg{position:absolute;left:6px;top:44px;z-index:3;display:none;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-weight:700;background:rgba(19,23,34,.72);padding:2px 6px;border-radius:6px;max-width:calc(100% - 90px)}
+#cmplg button{background:none;border:0;color:#8b93a7;font-size:12px;padding:0 0 0 4px}
+#cmps{position:absolute;inset:0;z-index:8;display:none;flex-direction:column;gap:8px;background:#0f131b;padding:10px 12px}
+#cmps .st{display:flex;align-items:center}#cmps .st b{flex:1;font-size:15px;color:#fff}#cmps .st button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:9px;padding:6px 12px}
+#cmps .seg{display:flex;border:1px solid #2a3142;border-radius:9px;overflow:hidden}#cmps .seg button{flex:1;border:0;background:#151a24;color:#aab2c5;padding:9px 6px;font-size:13px}#cmps .seg button.on{background:#2962ff;color:#fff}
+#cmps .cmph{font-size:11.5px;color:#7d8597;line-height:1.35}
+#cmps input{background:#151a24;border:1px solid #2a3142;color:#fff;border-radius:10px;padding:10px;font-size:15px}
+#cmpl{flex:1;overflow-y:auto}.cmpr{display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.05)}.cmpr b{color:#fff;font-size:14px}.cmpr span{flex:1;color:#7d8597;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmpr i{font-style:normal;font-size:12.5px}.cmpr i.up{color:#26c68c}.cmpr i.dn{color:#ff6b6b}
 #main{position:relative;flex:1;min-width:0}
 #dctx{position:absolute;z-index:6;display:none;gap:2px;padding:4px;background:rgba(22,26,36,.96);border:1px solid #2a3142;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #dctx button{width:38px;height:36px;border:0;border-radius:9px;background:transparent;color:#d6dae3;font-size:17px;display:flex;align-items:center;justify-content:center}
@@ -261,7 +274,7 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
   <div id="bar">
     <div class="r1"><button id="back" aria-label="Назад">‹</button><div class="tt"><span id="ttl"></span><div class="sub"><span id="st">● нет связи</span><span id="dbg"></span></div></div><button id="fstar" class="fs" aria-label="В избранное">☆</button><button id="vw" class="tv">TW</button><button id="gear" aria-label="Настройки">⚙</button></div>
     <div class="r2"><div id="tfs"><button data-tf="1m">1м</button><button data-tf="5m">5м</button><button data-tf="15m">15м</button><button data-tf="1h">1ч</button><button data-tf="4h">4ч</button><button data-tf="1d">1д</button><button data-tf="1w">1н</button></div></div>
-    <div class="r3"><button id="ladb" class="tl" style="display:none"></button><button id="szb" class="tl">🛑 Остановки</button><button id="szcfg" class="tl" title="Настроить остановки">⚙</button><button id="patb" class="tl">△ Фигуры</button><button id="drb" class="tl">✏ Рисовать</button><button id="indb" class="tl" style="display:none"></button></div>
+    <div class="r3"><button id="ladb" class="tl" style="display:none"></button><button id="szb" class="tl">🛑 Остановки</button><button id="szcfg" class="tl" title="Настроить остановки">⚙</button><button id="patb" class="tl">△ Фигуры</button><button id="drb" class="tl">✏ Рисовать</button><button id="cmpb" class="tl">⇆ Сравнить</button><button id="indb" class="tl" style="display:none"></button></div>
   </div>
   <div id="dbar"></div><div id="szp"></div><div id="ipanel"></div>
   <div id="panel">
@@ -298,7 +311,8 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
       <button id="tpos">Таблицу вправо</button>
     </div>
   </div>
-  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div></div><div id="side"></div></div>
+  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
+  <div id="cmpdiv"><i></i></div><div id="cmpp"><div class="cmpbar"><b id="cmpt"></b><button id="cmpchg">⇆ Другая</button><button id="cmpbig">⤢</button><button id="cmpopen">Открыть</button><button id="cmpclose">✕</button></div><div id="cmpc"></div></div>
 </div>
 <script>
 const $=s=>document.querySelector(s);
@@ -1478,6 +1492,7 @@ window.cbBack=()=>{
       if(cbVis($('#ipanel'))){$('#indb').click();return 1}
       if(cbVis($('#panel'))){$('#panel').style.display='none';return 1}
       if(cbVis($('#szp'))){$('#szx').click();return 1}
+      if(cbVis($('#cmps'))){closeCmp();return 1}
       if(cbVis($('#dset'))){closeDset();return 1}
       if(selD>=0){selD=-1;renderDBar();ctxShow();return 1}
       if(cbVis($('#dbar'))){$('#drb').click();return 1}
@@ -1535,7 +1550,7 @@ async function openChart(sym,view){
     vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol',lastValueVisible:false,priceLineVisible:false});
     chart.priceScale('vol').applyOptions({scaleMargins:{top:.82,bottom:0}});
     rebuildInd();
-    chart.subscribeCrosshairMove(legend);
+    chart.subscribeCrosshairMove(legend);chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{if(cmpNT)return;cmpNT=requestAnimationFrame(()=>{cmpNT=0;cmpNorm();cmpSync()})});
   }
   chart.applyOptions({watermark:{visible:false}});
   load();
@@ -1558,7 +1573,7 @@ async function load(){
   const last=+k[k.length-1][4],p=last>=1000?2:last>=1?4:last>=.01?6:8;
   series.applyOptions({priceFormat:{type:'price',precision:p,minMove:1/10**p}});
   prec=p;candles=k.map(r=>({t:r[0]/1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}));{const q=k[k.length-1];lastC={time:q[0]/1000,open:+q[1],high:+q[2],low:+q[3],close:+q[4]}}vol.setData(k.map(r=>({time:r[0]/1000,value:+r[5],color:+r[4]>=+r[1]?'rgba(38,166,154,.5)':'rgba(239,83,80,.5)'})));legend();series.setData(k.map(r=>({time:r[0]/1000,open:+r[1],high:+r[2],low:+r[3],close:+r[4]})));
-  loadDR();indDirty=1;
+  loadDR();indDirty=1;setTimeout(()=>{if(typeof cmpReload==='function')cmpReload()},50);
   /* при открытии — последние ~120 свечей (как в TradingView): цена в центре, а не прижата в угол из-за старых цен; историю можно листать влево */
   try{chart.applyOptions({timeScale:{minBarSpacing:0.05}});showRecent()}catch(e){chart.timeScale().scrollToRealTime()}
   const keep=()=>{if(my!==gen||candles.length<2)return;KC.delete(ck);KC.set(ck,candles.map(x=>[x.t*1000,x.o,x.h,x.l,x.c,x.v]));while(KC.size>16)KC.delete(KC.keys().next().value)};
@@ -1869,12 +1884,87 @@ function chartTheme(){
   $('#cv').style.background=bg;
   if(chart)chart.applyOptions({layout:{background:{color:bg},textColor:lt?'#2a2e39':'#d1d4dc'},grid:{vertLines:{color:grid},horzLines:{color:grid}},
     rightPriceScale:{borderColor:bd},timeScale:{borderColor:bd},crosshair:{vertLine:{labelBackgroundColor:lt?'#5d6673':'#2a2e39'},horzLine:{labelBackgroundColor:lt?'#5d6673':'#2a2e39'}}});
+  if(typeof c2!=='undefined'&&c2)c2.applyOptions({layout:{background:{color:bg},textColor:lt?'#2a2e39':'#d1d4dc'},grid:{vertLines:{color:grid},horzLines:{color:grid}}});if($('#cmpp'))$('#cmpp').style.background=bg;
   const r=$('#chbr'),v=$('#chbv');if(r)r.value=CHB;if(v)v.textContent=CHB===0?'тёмный':CHB===100?'светлый':CHB+'%';
 }
 function setCHB(v){CHB=Math.max(0,Math.min(100,Math.round(v/5)*5));LS.set('cbChB',CHB);chartTheme()}
 $('#panel').addEventListener('input',e=>{if(e.target.id==='chbr')setCHB(+e.target.value)});
 $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.chb)setCHB(CHB+ +b.dataset.chb);else if(b.dataset.chbs)setCHB(+b.dataset.chbs)});
 chartTheme();
+/* ================= ⇆ СРАВНЕНИЕ =================
+   Две возможности: 1) «Наложить линией» — до 3 монет поверх графика, все линии стартуют от левого края экрана,
+   видно, кто вырос сильнее (как Compare в TradingView); 2) «Разделить экран» — второй график снизу,
+   разделитель можно тянуть пальцем (больше/меньше), время синхронизировано с основным графиком. */
+const CMP={ov:[],sp:null,mode:'split',h:0};const CMPC=['#ff9800','#ab47bc','#29b6f6'];
+function cmpPrec(v){return v>=1000?2:v>=1?4:v>=.01?6:8}
+async function cmpK(sym){const k=await apiK(CM,sym,S.tf,1000);return (k||[]).map(r=>({t:r[0]/1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4]}))}
+/* --- окно выбора --- */
+function openCmp(){const el=$('#cmps');el.innerHTML='<div class="st"><b>⇆ Сравнить с монетой</b><button id="cmpx">✕</button></div>'
+  +'<div class="seg cmpm"><button data-m="split" class="'+(CMP.mode==='split'?'on':'')+'">▤ Разделить экран</button><button data-m="ov" class="'+(CMP.mode==='ov'?'on':'')+'">〰 Наложить линией</button></div>'
+  +'<div class="cmph">'+(CMP.mode==='split'?'Второй график снизу. Разделитель можно тянуть пальцем.':'Линия монеты поверх графика (до 3). Все стартуют от левого края — видно, кто растёт сильнее.')+'</div>'
+  +'<input id="cmpq" placeholder="🔍 Название монеты, например ETH" autocomplete="off"><div id="cmpl"></div>';
+  el.style.display='flex';cmpList();setTimeout(()=>{const q=$('#cmpq');q&&q.focus()},50)}
+function cmpList(){const q=(($('#cmpq')||{}).value||'').trim().toUpperCase();
+  let v=[...coins.values()].filter(c=>c.s!==cur&&(!q||c.n.includes(q)||(c.nm&&c.nm.toUpperCase().includes(q))));
+  v.sort((a,b)=>q?(a.n.startsWith(q)?0:1)-(b.n.startsWith(q)?0:1)||b.vol-a.vol:b.vol-a.vol);
+  $('#cmpl').innerHTML=v.slice(0,60).map(c=>'<div class="cmpr" data-s="'+c.s+'"><b>'+esc(c.n)+'</b><span>'+esc(c.nm||'')+'</span><i class="'+(ch24(c)>=0?'up':'dn')+'">'+(ch24(c)>=0?'+':'')+cm(ch24(c).toFixed(2))+'%</i></div>').join('')||'<div class="cmph">Ничего не найдено</div>'}
+const closeCmp=()=>{$('#cmps').style.display='none'};
+$('#cmps').addEventListener('pointerdown',e=>e.stopPropagation(),true);
+$('#cmps').addEventListener('input',e=>{if(e.target.id==='cmpq')cmpList()});
+$('#cmps').onclick=e=>{const b=e.target.closest('button,.cmpr');if(!b)return;
+  if(b.id==='cmpx')return closeCmp();
+  if(b.dataset.m){CMP.mode=b.dataset.m;const q=$('#cmpq').value;openCmp();$('#cmpq').value=q;cmpList();return}
+  if(b.dataset.s){closeCmp();CMP.mode==='split'?cmpSplit(b.dataset.s):cmpAddOv(b.dataset.s)}};
+/* --- наложение линией --- */
+async function cmpAddOv(sym){if(!chart)return;if(CMP.ov.some(o=>o.s===sym))return toast('Уже на графике');
+  if(CMP.ov.length>=3){toast('Можно наложить до 3 монет — уберите одну ✕');return}
+  const col=CMPC.find(c=>!CMP.ov.some(o=>o.col===c))||CMPC[0];
+  const o={s:sym,col,d:[],ser:chart.addLineSeries({color:col,lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false})};CMP.ov.push(o);
+  try{o.d=await cmpK(sym)}catch(e){toast('Не удалось загрузить '+sym)}cmpNorm();cmpLeg()}
+function cmpRmOv(sym){const i=CMP.ov.findIndex(o=>o.s===sym);if(i<0)return;try{chart.removeSeries(CMP.ov[i].ser)}catch(e){}CMP.ov.splice(i,1);cmpLeg()}
+/* пересчёт: все линии начинаются от цены основной монеты на левом краю видимой области */
+var cmpNT=0;function cmpNorm(){if(!CMP.ov.length||!chart||!candles.length)return;const r=chart.timeScale().getVisibleLogicalRange();
+  const i0=Math.max(0,Math.min(candles.length-1,Math.ceil(r?r.from:0))),t0=candles[i0].t,base=candles[i0].c;
+  CMP.ov.forEach(o=>{if(!o.d.length)return;let j=o.d.findIndex(x=>x.t>=t0);if(j<0)j=o.d.length-1;const f=base/o.d[j].c;o.f=f;o.j=j;
+    o.ser.setData(o.d.map(x=>({time:x.t,value:x.c*f})))});cmpLeg()}
+function cmpLeg(){const el=$('#cmplg');if(!CMP.ov.length){el.style.display='none';return}
+  const r=chart&&chart.timeScale().getVisibleLogicalRange(),i0=Math.max(0,Math.min(candles.length-1,Math.ceil(r?r.from:0))),pm=candles.length?(candles[candles.length-1].c/candles[i0].c-1)*100:0;
+  el.innerHTML='<span style="color:#d1d4dc">● '+esc((cur||'').replace('USDT',''))+' '+(pm>=0?'+':'')+cm(pm.toFixed(2))+'%</span>'+CMP.ov.map(o=>{const j=o.j||0,p=o.d.length?(o.d[o.d.length-1].c/o.d[j].c-1)*100:0;
+    return '<span style="color:'+o.col+'">● '+esc(o.s.replace('USDT',''))+' '+(p>=0?'+':'')+cm(p.toFixed(2))+'%<button data-rm="'+o.s+'">✕</button></span>'}).join('');el.style.display='flex'}
+$('#cmplg').addEventListener('pointerdown',e=>e.stopPropagation(),true);
+$('#cmplg').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)cmpRmOv(b.dataset.rm)};
+/* --- разделённый экран --- */
+var c2=null,s2=null,c2Sync=false,c2Poll=null;
+async function cmpSplit(sym){CMP.sp=sym;const P=$('#cmpp');P.style.display='flex';$('#cmpdiv').style.display='block';
+  if(!CMP.h)CMP.h=Math.round($('#cv').clientHeight*.38);cmpSetH(CMP.h);
+  $('#cmpt').textContent=sym.replace('USDT','/USDT')+' · '+(({'1m':'1м','5m':'5м','15m':'15м','1h':'1ч','4h':'4ч','1d':'1д','1w':'1н'})[S.tf]||S.tf);
+  if(!c2){c2=LightweightCharts.createChart($('#cmpc'),{autoSize:true,layout:{background:{color:'#131722'},textColor:'#d1d4dc'},grid:{vertLines:{color:'rgba(42,46,57,.5)'},horzLines:{color:'rgba(42,46,57,.5)'}},
+      rightPriceScale:{borderColor:'#2a2e39'},timeScale:{borderColor:'#2a2e39',timeVisible:true,secondsVisible:false},crosshair:{mode:0},localization:{locale:'ru-RU'}});
+    s2=c2.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
+    /* синхронизация времени в обе стороны */
+    c2.timeScale().subscribeVisibleTimeRangeChange(r=>{if(c2Sync||!r||!chart)return;c2Sync=true;try{chart.timeScale().setVisibleRange(r)}catch(e){}c2Sync=false});
+    chartTheme()}
+  s2.setData([]);let d=[];try{d=await cmpK(sym)}catch(e){toast('Не удалось загрузить '+sym)}
+  if(CMP.sp!==sym||!d.length)return;const p=cmpPrec(d[d.length-1].c);s2.applyOptions({priceFormat:{type:'price',precision:p,minMove:1/10**p}});
+  s2.setData(d.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c})));cmpSync();
+  clearInterval(c2Poll);c2Poll=setInterval(async()=>{if(!CMP.sp||document.hidden)return;try{const k=await apiK(CM,CMP.sp,S.tf,2);(k||[]).forEach(r=>s2.update({time:r[0]/1000,open:+r[1],high:+r[2],low:+r[3],close:+r[4]}))}catch(e){}},5000)}
+function cmpSync(){if(!c2||!chart||c2Sync)return;const r=chart.timeScale().getVisibleRange();if(!r)return;c2Sync=true;try{c2.timeScale().setVisibleRange(r)}catch(e){}c2Sync=false}
+function cmpCloseSplit(){CMP.sp=null;clearInterval(c2Poll);$('#cmpp').style.display='none';$('#cmpdiv').style.display='none'}
+function cmpSetH(h){const H=$('#cv').clientHeight,top=$('#bar').offsetHeight;h=Math.max(110,Math.min(H-top-150,h));CMP.h=h;$('#cmpp').style.height=h+'px'}
+/* разделитель: тянем пальцем вверх/вниз */
+{const dv=$('#cmpdiv');let y0=0,h0=0,on=false;
+  dv.addEventListener('pointerdown',e=>{on=true;y0=e.clientY;h0=CMP.h;dv.setPointerCapture(e.pointerId);dv.classList.add('on');e.preventDefault();e.stopPropagation()});
+  dv.addEventListener('pointermove',e=>{if(on)cmpSetH(h0-(e.clientY-y0))});
+  const up=()=>{on=false;dv.classList.remove('on')};dv.addEventListener('pointerup',up);dv.addEventListener('pointercancel',up);
+  dv.addEventListener('dblclick',()=>cmpSetH(Math.round($('#cv').clientHeight*.38)))}
+$('#cmpp').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='cmpclose')cmpCloseSplit();
+  else if(b.id==='cmpbig')cmpSetH(CMP.h<$('#cv').clientHeight*.5?Math.round($('#cv').clientHeight*.62):Math.round($('#cv').clientHeight*.3));
+  else if(b.id==='cmpopen'){const s=CMP.sp;cmpCloseSplit();openChart(s)}
+  else if(b.id==='cmpchg'){CMP.mode='split';openCmp()}};
+$('#cmpb').onclick=()=>openCmp();
+/* основной график меняет таймфрейм/монету — обновляем сравнение */
+function cmpReload(){if(CMP.sp)cmpSplit(CMP.sp);const ov=CMP.ov.map(o=>o.s);CMP.ov.forEach(o=>{try{chart.removeSeries(o.ser)}catch(e){}});CMP.ov=[];ov.forEach(s=>{if(s!==cur)cmpAddOv(s)});cmpLeg()}
 /* ---------- авто-фигуры теханализа ---------- */
 let PLEG=null,PATS=[],patT=0,PSRC=null,PC=null,pcT=0,pcKey='';
 /* фигуры не ищем на таймфрейме МЕНЬШЕ графика: на дневном фигуры с 4ч сжимаются и «прилипают» — тогда берём свечи самого графика */
