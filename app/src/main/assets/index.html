@@ -21,6 +21,8 @@ html,body{height:100%;margin:0;background:#0b0e14;color:#d6dae3;font:14px system
 #tfs{display:flex;gap:2px}#tfs button{background:transparent;border:0;color:#d1d4dc;padding:6px 8px}#tfs button.on{background:#2a2e39;color:#2962ff}
 #lg{position:absolute;top:6px;left:6px;z-index:2;font-size:12px;pointer-events:none;color:#d1d4dc;line-height:1.6;background:rgba(19,23,34,.72);padding:1px 6px;border-radius:6px}#lg span{color:#787b86;margin-left:6px}#lg i{font-style:normal;margin-left:2px}
 #dbg{font-size:11px;color:#787b86}
+#bnm{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;background:rgba(0,0,0,.55)}#bnm .bnmb{width:100%;background:#151a24;border-radius:16px 16px 0 0;padding:14px 14px 22px;display:flex;flex-direction:column;gap:8px}
+#bnm b{color:#f0b90b;font-size:16px}#bnm .bnmh{color:#8b93a7;font-size:12.5px;line-height:1.4}#bnm button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:11px;padding:12px;font-size:14px;text-align:left}#bnm button.on{border-color:#f0b90b;color:#f0b90b}#bnm button.cl{text-align:center;color:#8b93a7}
 #vw.bnb,#ctv.bnb{color:#f0b90b;font-weight:700}#vw.bnb{font-size:13px;padding-left:9px;padding-right:9px}
 #stat{display:none;position:absolute;right:70px;top:50px;z-index:2;pointer-events:auto;touch-action:none;cursor:move;user-select:none;font:700 12px system-ui}
 #stat table{border-collapse:separate;border-spacing:2px}
@@ -1585,6 +1587,7 @@ window.cbBack=()=>{
       if(cbVis($('#ipanel'))){$('#indb').click();return 1}
       if(cbVis($('#panel'))){$('#panel').style.display='none';return 1}
       if(cbVis($('#szp'))){$('#szx').click();return 1}
+      if(cbVis($('#bnm'))){$('#bnm').style.display='none';return 1}
       if(cbVis($('#cmps'))){closeCmp();return 1}
       if(cbVis($('#dset'))){closeDset();return 1}
       if(selD>=0){selD=-1;renderDBar();ctxShow();return 1}
@@ -2841,10 +2844,28 @@ function openTW(sym,fut,tf){if(sym)openURL(twUrl(sym,fut,tf))}
 /* Binance: открыть эту монету в приложении Binance (если установлено) или на сайте — спот или фьючерсы, как выбрано у нас */
 function bnUrl(sym,fut){return fut?'https://www.binance.com/ru/futures/'+sym:'https://www.binance.com/ru/trade/'+sym.replace(/USDT$/,'')+'_USDT?type=spot'}
 /* сначала само приложение Binance (com.binance.dev): ссылки приложения → сайт внутри приложения → просто запуск; сайт — только если приложения нет */
-function openBN(sym,fut){if(!sym)return;const w=bnUrl(sym,fut),path=w.replace('https://www.binance.com','');
-  if(window.Android&&Android.openApp){try{Android.openApp('com.binance.dev',['https://app.binance.com'+path,w,'bnc://app.binance.com'+path].join('\n'),w);return}catch(e){}}
+/* Binance не публикует формат ссылок своего приложения, поэтому есть несколько вариантов.
+   Долгое нажатие на кнопку Binance — выбрать вариант, который открывает монету; выбор запоминается. */
+const BNV=[['en','www.binance.com/en/… (по умолчанию)'],['app','app.binance.com/en/…'],['nol','www.binance.com/… без языка'],['launch','Просто открыть приложение Binance']];
+function bnLink(v,sym,fut){const b=sym.replace(/USDT$/,''),p=fut?'futures/'+sym:'trade/'+b+'_USDT?type=spot';
+  return v==='app'?'https://app.binance.com/en/'+p:v==='nol'?'https://www.binance.com/'+p:'https://www.binance.com/en/'+p}
+function openBN(sym,fut,v){if(!sym)return;v=v||LS.get('cbBnV','en');const w=bnLink('en',sym,fut);
+  if(window.Android&&Android.openApp){try{Android.openApp('com.binance.dev',v==='launch'?'':bnLink(v,sym,fut),w);return}catch(e){}}
   openURL(w)}
-$('#vw').onclick=()=>openBN(cur,CM==='fut');
+function bnMenu(sym,fut){const el=$('#bnm'),cv=LS.get('cbBnV','en');
+  el.innerHTML='<div class="bnmb"><b>Как открывать Binance</b><div class="bnmh">Если приложение пишет «ссылка не работает» — попробуйте другой вариант. Нажатие сразу открывает монету, выбранный вариант запоминается.</div>'
+    +BNV.map(([k,t])=>'<button data-v="'+k+'" class="'+(k===cv?'on':'')+'">'+(k===cv?'✓ ':'')+esc(t)+'</button>').join('')+'<button data-v="x" class="cl">Закрыть</button></div>';
+  el.style.display='flex';el.onclick=e=>{const b=e.target.closest('button');if(e.target===el||b&&b.dataset.v==='x'){el.style.display='none';return}
+    if(b){LS.set('cbBnV',b.dataset.v);el.style.display='none';openBN(sym,fut,b.dataset.v)}}}
+/* долгое нажатие (0,6 с) на любую кнопку Binance */
+function bnHold(btn,get){let t=0,long=0;btn.addEventListener('pointerdown',()=>{long=0;clearTimeout(t);t=setTimeout(()=>{long=1;const g=get();bnMenu(g[0],g[1])},600)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,()=>clearTimeout(t)));
+  btn.addEventListener('click',e=>{if(long){e.stopImmediatePropagation();e.preventDefault();long=0}},true);btn.addEventListener('contextmenu',e=>e.preventDefault())}
+$('#vw').onclick=()=>openBN(cur,CM==='fut');bnHold($('#vw'),()=>[cur,CM==='fut']);
+/* кнопка в карточке монеты создаётся заново — долгое нажатие ловим на уровне документа */
+{let t=0,long=0;document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#ctv');if(!b)return;long=0;clearTimeout(t);t=setTimeout(()=>{long=1;bnMenu(CC.s,AS.mkt==='fut')},600)},true);
+ ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(t),true));
+ document.addEventListener('click',e=>{if(long&&e.target.closest&&e.target.closest('#ctv')){e.stopImmediatePropagation();e.preventDefault();long=0}},true)}
 /* все внешние ссылки (новости, TradingView, CoinGecko) открываются в своём приложении или браузере */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();openURL(a.href)},true);
 const markFav=()=>{const on=!!cur&&LISTS.fav.includes(cur),b=$('#fstar');b.classList.toggle('on',on);b.textContent=on?'★':'☆'};
@@ -2871,4 +2892,5 @@ const upd=()=>{const oh=S.hist;S.hist=$('#hist').value;S.ptf=$('#ptf').value;pcK
 function startBubbles(n){initBubbles().catch(()=>{$('#hint').textContent='Нет связи с Binance, пробую снова… (проверьте интернет/VPN)';setTimeout(()=>{if(!coins.size)startBubbles((n||0)+1)},Math.min(15000,3000*((n||0)+1)))})}
 startBubbles(0);
 tickBubbles();draw();
-</script></body></html>
+</script><div id="bnm"></div>
+</body></html>
