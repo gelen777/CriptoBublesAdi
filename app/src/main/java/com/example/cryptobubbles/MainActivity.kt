@@ -107,6 +107,23 @@ class MainActivity : Activity() {
     inner class Bridge {
         @JavascriptInterface fun reload() { runOnUiThread { if (alive) loadApp() } }
         @JavascriptInterface fun check() { checkUpdate(true) }
+        /* POST-запрос в обход ограничений браузера (нужен для Hyperliquid — данных о китах) */
+        @JavascriptInterface fun post(id: Int, url: String, body: String, ms: Int) {
+            Thread {
+                var code = 0; var txt = ""
+                try {
+                    val c = (URL(url).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = ms; readTimeout = ms * 2; requestMethod = "POST"; doOutput = true
+                        setRequestProperty("Content-Type", "application/json")
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) CryptoBubbles")
+                    }
+                    c.outputStream.use { it.write(body.toByteArray()) }
+                    code = c.responseCode
+                    txt = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+                } catch (e: Exception) { code = 0; txt = e.toString() }
+                js("window.__nr&&__nr($id,$code," + JSONObject.quote(txt) + ")")
+            }.start()
+        }
         /* открыть ссылку именно в приложении (например Binance): пробуем ссылки по очереди внутри пакета,
            потом просто запускаем приложение, и только если его нет — открываем сайт в браузере */
         @JavascriptInterface fun openApp(pkg: String, urls: String, fallback: String) { runOnUiThread {

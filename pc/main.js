@@ -61,6 +61,15 @@ ipcMain.on('nget', async (e, id, url, ms) => {
   } catch (err) { code = 0; txt = String(err); }
   js('window.__nr&&__nr(' + id + ',' + code + ',' + JSON.stringify(txt) + ')');
 });
+ipcMain.on('npost', async (e, id, url, body, ms) => {
+  let code = 0, txt = '';
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), (ms || 4000) * 2);
+    const r = await net.fetch(url, { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, signal: ctl.signal });
+    clearTimeout(t); code = r.status; txt = await r.text();
+  } catch (err) { code = 0; txt = String(err); }
+  js('window.__nr&&__nr(' + id + ',' + code + ',' + JSON.stringify(txt) + ')');
+});
 ipcMain.on('reload', () => { if (win) win.loadFile(pageFile()); });
 ipcMain.on('check', () => checkUpdate(true));
 ipcMain.on('open', (e, url) => { if (/^https?:/.test(url)) shell.openExternal(url); });

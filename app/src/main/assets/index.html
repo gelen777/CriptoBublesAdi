@@ -52,6 +52,15 @@ button{cursor:pointer}
 #anc button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:7px;padding:2px 7px;font-size:12px;min-width:26px}#anc button.on{border-color:#2962ff;background:#1b2a55}
 #anc .anl{margin-top:4px}#anc .anl b{color:#fff}#anc .anw{margin-top:5px;border-top:1px solid #2a3142;padding-top:4px;max-height:38vh;overflow-y:auto}#anc .anw i{font-style:normal;display:inline-block;width:14px}
 #anc .anf{color:#7d8597;font-size:10.5px;margin-top:4px}
+#whc{position:absolute;left:6px;top:44px;z-index:4;display:none;width:min(330px,calc(100% - 80px));background:rgba(15,19,27,.93);border:1px solid #2a3142;border-radius:10px;padding:5px 30px 5px 8px;font-size:12px;color:#d1d4dc;line-height:1.5}
+#whc button{position:absolute;right:4px;top:4px;background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:7px;padding:1px 6px;font-size:12px}
+#whc .l,.whr .l,.whpr .l{color:#26dc96}#whc .s,.whr .s,.whpr .s{color:#ff5c5c}
+.whr{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.05)}.whl{display:flex;gap:8px;align-items:center}.whl b{flex:1;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.whl span{font-weight:700;font-size:13.5px;color:#e6e9ef}
+.whr small{display:block;color:#8b93a7;font-size:12px;margin-top:3px;line-height:1.4}.whr small.why{color:#c9b458}
+.whp{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.whp i{font-style:normal;font-size:11.5px;padding:2px 6px;border-radius:6px;background:#1a1f2b;color:#aab2c5}.whp i.l{color:#26dc96;background:rgba(38,220,150,.1)}.whp i.s{color:#ff5c5c;background:rgba(255,92,92,.1)}
+.whd{margin-top:7px;display:flex;flex-direction:column;gap:6px}.whpr{background:#151a24;border:1px solid #2a3142;border-radius:9px;padding:7px 9px;font-size:12.5px;color:#d1d4dc;line-height:1.5}.whpr b.l{color:#26dc96}.whpr b.s{color:#ff5c5c}
+.whbar{height:5px;border-radius:3px;background:rgba(255,92,92,.55);margin-top:6px;overflow:hidden}.whbar i{display:block;height:100%;background:#26dc96}
+.whe{padding:24px 14px;text-align:center;color:#8b93a7;font-size:13px;line-height:1.5}
 #cmplg{position:absolute;left:6px;top:44px;z-index:3;display:none;flex-wrap:wrap;gap:4px 10px;font-size:12px;font-weight:700;background:rgba(19,23,34,.72);padding:2px 6px;border-radius:6px;max-width:calc(100% - 90px)}
 #cmplg button{background:none;border:0;color:#8b93a7;font-size:12px;padding:0 0 0 4px}
 #cmps{position:absolute;inset:0;z-index:8;display:none;flex-direction:column;gap:8px;background:#0f131b;padding:10px 12px}
@@ -282,7 +291,7 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
   <div id="bar">
     <div class="r1"><button id="back" aria-label="Назад">‹</button><div class="tt"><span id="ttl"></span><div class="sub"><span id="st">● нет связи</span><span id="dbg"></span></div></div><button id="fstar" class="fs" aria-label="В избранное">☆</button><button id="vw" class="tv bnb">Binance</button><button id="gear" aria-label="Настройки">⚙</button></div>
     <div class="r2"><div id="tfs"><button data-tf="1m">1м</button><button data-tf="5m">5м</button><button data-tf="15m">15м</button><button data-tf="1h">1ч</button><button data-tf="4h">4ч</button><button data-tf="1d">1д</button><button data-tf="1w">1н</button></div></div>
-    <div class="r3"><button id="ladb" class="tl" style="display:none"></button><button id="szb" class="tl">🛑 Остановки</button><button id="szcfg" class="tl" title="Настроить остановки">⚙</button><button id="patb" class="tl">△ Фигуры</button><button id="drb" class="tl">✏ Рисовать</button><button id="anb" class="tl">🧠 Анализ</button><button id="cmpb" class="tl">⇆ Сравнить</button><button id="indb" class="tl" style="display:none"></button></div>
+    <div class="r3"><button id="ladb" class="tl" style="display:none"></button><button id="szb" class="tl">🛑 Остановки</button><button id="szcfg" class="tl" title="Настроить остановки">⚙</button><button id="patb" class="tl">△ Фигуры</button><button id="drb" class="tl">✏ Рисовать</button><button id="anb" class="tl">🧠 Анализ</button><button id="whb" class="tl">🐋 Киты</button><button id="cmpb" class="tl">⇆ Сравнить</button><button id="indb" class="tl" style="display:none"></button></div>
   </div>
   <div id="dbar"></div><div id="szp"></div><div id="ipanel"></div>
   <div id="panel">
@@ -319,7 +328,7 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
       <button id="tpos">Таблицу вправо</button>
     </div>
   </div>
-  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="anc"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
+  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="anc"></div><div id="whc"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
   <div id="cmpdiv"><i></i></div><div id="cmpp"><div class="cmpbar"><b id="cmpt"></b><button id="cmpchg">⇆ Другая</button><button id="cmpbig">⤢</button><button id="cmpopen">Открыть</button><button id="cmpclose">✕</button></div><div id="cmpc"></div></div>
 </div>
 <script>
@@ -1286,7 +1295,7 @@ async function openBrk(sym){
 /* режим «🎯 Топ пробоев» в пузырях: держим результаты свежими */
 setInterval(()=>{if(AS.sort==='brk'&&!BRK.busy&&coins.size>20&&(BRK.mk!==AS.mkt||Date.now()-BRK.t>300000))brkScan()},20000);
 /* ---------- список монет справа — как список рынков в приложении Binance ---------- */
-let blTab=LS.get('cbBlT','all');if(!['all','brk','mkt','fav'].includes(blTab))blTab='all';let blSort=LS.get('cbBlS','ch'),blDir=LS.get('cbBlD',-1),blQ='';
+let blTab=LS.get('cbBlT','all');if(!['all','brk','mkt','wh','fav'].includes(blTab))blTab='all';let blSort=LS.get('cbBlS','ch'),blDir=LS.get('cbBlD',-1),blQ='';
 const ch24=c=>c.o?(c.p/c.o-1)*100:0;
 const fVolRu=v=>v>=1e9?cm((v/1e9).toFixed(2))+' млрд':v>=1e6?cm((v/1e6).toFixed(2))+' млн':v>=1e3?cm((v/1e3).toFixed(2))+' тыс':cm(String(Math.round(v)));
 const fPr=p=>cm(String(+(+p).toPrecision(p>=1000?7:p>=1?5:4)));
@@ -1325,15 +1334,16 @@ function listLogo(c){
 function renderBL(){
   const el=$('#blist');if(!el||el.classList.contains('off'))return;
   if(!el._k){el._k=1;el.innerHTML='<div class="bs"><input id="blq" placeholder="🔍 Поиск" autocomplete="off"><button class="bx" title="Закрыть список">✕</button></div>'
-    +'<div class="bh">'+[['all','Все'],['brk','🎯 Пробои'],['mkt','🧠 Анализ'],['fav','Избранное']].map(([k,l])=>'<button data-t="'+k+'">'+l+'</button>').join('')+'</div>'
+    +'<div class="bh">'+[['all','Все'],['brk','🎯 Пробои'],['mkt','🧠 Анализ'],['wh','🐋 Киты'],['fav','★']].map(([k,l])=>'<button data-t="'+k+'">'+l+'</button>').join('')+'</div>'
     +'<div class="bq"><span></span><button class="bqx">✕ Сбросить поиск</button></div><div class="bsort"><span><span data-o="name">Название</span> / <span data-o="vol">Объём</span></span><span><span data-o="price">Цена</span> / <span data-o="ch">Изм. 24ч</span></span></div><div class="bl"></div>';
     $('#blq').oninput=e=>{blQ=e.target.value;renderBL()}}
   el.querySelectorAll('.bh [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===blTab));
   el.querySelectorAll('.bsort [data-o]').forEach(x=>{const on=x.dataset.o===blSort;x.classList.toggle('on',on);x.textContent=x.textContent.replace(/ [▲▼]$/,'')+(on?(blDir<0?' ▼':' ▲'):'')});
   const L=el.querySelector('.bl'),st=L.scrollTop,v=blData(),fut=AS.mkt==='fut';
   const qq=blQ.trim(),qb=el.querySelector('.bq');
-  el.querySelector('.bsort').style.display=blTab==='brk'||blTab==='mkt'?'none':'';
+  el.querySelector('.bsort').style.display=blTab==='brk'||blTab==='mkt'||blTab==='wh'?'none':'';
   if(blTab==='brk'){qb.style.display='none';brkView(L,qq.toUpperCase());L.querySelectorAll('.br').forEach(r=>{const c=coins.get(r.dataset.s),sp=r.querySelector('.lgs');if(c&&sp)sp.replaceWith(listLogo(c))});L.scrollTop=st;return}
+  if(blTab==='wh'){qb.style.display='none';whView(L,qq.toUpperCase());L.scrollTop=st;return}
   if(blTab==='mkt'){qb.style.display='none';mktView(L,qq.toUpperCase());L.querySelectorAll('.br').forEach(r=>{const c=coins.get(r.dataset.s),sp=r.querySelector('.lgs');if(c&&sp)sp.replaceWith(listLogo(c))});L.scrollTop=st;return}
   qb.style.display=qq?'flex':'none';if(qq)qb.firstChild.textContent='Поиск «'+qq+'»: найдено '+v.length;
   L.innerHTML=v.length?v.map(c=>{const d=ch24(c),sg=sigOf(c);
@@ -1669,7 +1679,7 @@ async function load(){
   const last=+k[k.length-1][4],p=last>=1000?2:last>=1?4:last>=.01?6:8;
   series.applyOptions({priceFormat:{type:'price',precision:p,minMove:1/10**p}});
   prec=p;candles=k.map(r=>({t:r[0]/1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]}));{const q=k[k.length-1];lastC={time:q[0]/1000,open:+q[1],high:+q[2],low:+q[3],close:+q[4]}}vol.setData(k.map(r=>({time:r[0]/1000,value:+r[5],color:+r[4]>=+r[1]?'rgba(38,166,154,.5)':'rgba(239,83,80,.5)'})));legend();series.setData(k.map(r=>({time:r[0]/1000,open:+r[1],high:+r[2],low:+r[3],close:+r[4]})));
-  loadDR();indDirty=1;setTimeout(()=>{if(typeof cmpReload==='function')cmpReload();if(typeof AN!=='undefined'&&AN.on)anRun(true);else if(typeof anCard==='function')anCard()},50);
+  loadDR();indDirty=1;setTimeout(()=>{if(typeof cmpReload==='function')cmpReload();if(typeof AN!=='undefined'&&AN.on)anRun(true);else if(typeof anCard==='function')anCard();if(typeof WH!=='undefined'){WH.cf={};whCard();if(WH.chart)whChartLoad()}},50);
   /* при открытии — последние ~120 свечей (как в TradingView): цена в центре, а не прижата в угол из-за старых цен; историю можно листать влево */
   try{chart.applyOptions({timeScale:{minBarSpacing:0.05}});showRecent()}catch(e){chart.timeScale().scrollToRealTime()}
   const keep=()=>{if(my!==gen||candles.length<2)return;KC.delete(ck);KC.set(ck,candles.map(x=>[x.t*1000,x.o,x.h,x.l,x.c,x.v]));while(KC.size>16)KC.delete(KC.keys().next().value)};
@@ -2147,9 +2157,12 @@ function anCard(){const el=$('#anc'),b=$('#anb');if(b)b.classList.toggle('on',AN
       +(r.fut?'':'<div class="anf">На споте нет фьючерсных данных (фандинг, открытый интерес) — на фьючерсах анализ точнее.</div>')
       +'<div class="anf">Обновлено '+new Date(r.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+' · авто раз в минуту. Это оценка вероятности, а не гарантия — ставьте стоп.</div></div>'}
   el.innerHTML=h;el.style.display='block';anLgPos()}
-function anLgPos(){const c=$('#cmplg'),a=$('#anc'),st=$('#stat'),vis=a&&a.style.display==='block';if(c)c.style.top=(vis?a.offsetTop+a.offsetHeight+4:44)+'px';
-  /* таблица объёмов не должна прятаться под карточкой анализа — сдвигаем её вниз, пока карточка открыта */
-  if(st){st.style.marginTop='0px';if(vis&&st.style.display!=='none'){const ra=a.getBoundingClientRect(),rs=st.getBoundingClientRect();if(rs.left<ra.right&&rs.right>ra.left&&rs.top<ra.bottom&&rs.bottom>ra.top)st.style.marginTop=(ra.bottom-rs.top+6)+'px'}}}
+function anLgPos(){const a=$('#anc'),wc=$('#whc'),c=$('#cmplg'),st=$('#stat');let y=44,last=null;
+  /* карточки складываются сверху вниз: анализ → киты → сравнение */
+  [a,wc].forEach(el=>{if(el&&el.style.display==='block'){el.style.top=y+'px';y+=el.offsetHeight+4;last=el}});if(c)c.style.top=y+'px';
+  /* таблица объёмов не должна прятаться под карточками — сдвигаем её вниз, пока они открыты */
+  if(st){st.style.marginTop='0px';if(last&&st.style.display!=='none'){const rs=st.getBoundingClientRect(),ra=last.getBoundingClientRect(),r0=(a&&a.style.display==='block'?a:last).getBoundingClientRect();
+    if(rs.left<ra.right&&rs.right>ra.left&&rs.top<ra.bottom&&rs.bottom>r0.top)st.style.marginTop=(ra.bottom-rs.top+6)+'px'}}}
 $('#anc').addEventListener('pointerdown',e=>e.stopPropagation(),true);
 $('#anc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
   if(a==='x')anToggle(false);else if(a==='re')anRun(true);else if(a==='tg'){AN.open=!AN.open;LS.set('cbAnO',AN.open);anCard()}
@@ -2171,6 +2184,146 @@ function drawAN(w,h,right){const r=AN.r;if(!AN.on||!AN.ln||!r||r.err||r.sym!==cu
   const p0=lastC?lastC.close:r.price,y0=Y(p0),y1=Y(r.tg1);
   if(y0!=null&&y1!=null){const x=right-24;ox.strokeStyle=gc;ox.fillStyle=gc;ox.lineWidth=3;ox.globalAlpha=.85;ox.beginPath();ox.moveTo(x,y0);ox.lineTo(x,y1+(r.up?8:-8));ox.stroke();
     ox.beginPath();ox.moveTo(x,y1);ox.lineTo(x-7,y1+(r.up?11:-11));ox.lineTo(x+7,y1+(r.up?11:-11));ox.closePath();ox.fill()}
+  ox.restore()}
+/* ================= 🐋 КИТЫ =================
+   1) Hyperliquid — биржа, где все кошельки публичные: видно позиции крупных трейдеров (монета, лонг/шорт, размер,
+      вход, плечо, прибыль, ликвидация) и когда они вошли. Список китов (топ по прибыли за месяц и по размеру счёта)
+      собирает GitHub раз в 6 часов в data/whales.json, позиции приложение берёт напрямую с Hyperliquid.
+   2) Binance — чужие счета скрыты, но Binance публикует, сколько % топ-трейдеров в лонге/шорте по каждой монете.
+   «Зачем купил» никто не знает наверняка — показываем возможную причину: новость, резкое движение, пробой, перекос рынка. */
+var WH={list:[],lt:0,st:LS.get('cbWhS',{}),pos:{},ev:LS.get('cbWhEv',[]),busy:0,t:0,done:0,sub:LS.get('cbWhSub','ev'),open:'',fills:{},bn:{},bnT:0,chart:LS.get('cbWhC',false),cf:{}};
+const WHURL='https://raw.githubusercontent.com/gelen777/CriptoBublesAdi/main/data/whales.json',HLAPI='https://api.hyperliquid.xyz/info';
+const hlSym=c=>(/^k[A-Z0-9]/.test(c)?'1000'+c.slice(1):c)+'USDT',hlCoin=s=>{const b=s.replace(/USDT$/,'');return b.startsWith('1000')?'k'+b.slice(4):b};
+const whShort=a=>a.slice(0,6)+'…'+a.slice(-4),whName=w=>w&&w.n?w.n:whShort(w?w.a:'');
+const whM=v=>'$'+fmtM(Math.abs(v),1).replace(/^\$/,'');
+async function hlPost(body){const s=JSON.stringify(body);
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);const r=await fetch(HLAPI,{method:'POST',headers:{'Content-Type':'application/json'},body:s,signal:c.signal});clearTimeout(t);if(r.status===429)throw new Error('429');if(!r.ok)throw new Error('http '+r.status);return await r.json()}
+  catch(e){if(window.Android&&Android.post)return JSON.parse(await npost(HLAPI,s,8000));throw e}}
+const npost=(url,body,ms)=>new Promise((ok,no)=>{const id=++nrN;NR.set(id,{ok,no,t:setTimeout(()=>{NR.delete(id);no(new Error('timeout'))},ms*2+500)});try{Android.post(id,url,body,ms)}catch(e){NR.delete(id);no(e)}});
+async function whLoadList(){if(WH.list.length&&Date.now()-WH.lt<3*36e5)return;
+  let d=null;try{d=await fetch(WHURL+'?t='+Math.floor(Date.now()/6e5),{cache:'no-store'}).then(r=>r.json())}catch(e){try{if(window.Android&&Android.get)d=JSON.parse(await nget(WHURL,6000))}catch(e2){}}
+  if(d&&d.w&&d.w.length){WH.list=d.w;WH.lt=Date.now();LS.set('cbWhL',d)}else{const c=LS.get('cbWhL',null);if(c&&c.w)WH.list=c.w}}
+/* возможная причина сделки — что происходило с монетой в этот момент */
+function whWhy(sym,side){const c=coins.get(sym),r=[];if(!c)return '';
+  const p1=priceAgo(c,36e5),ch1=p1?(c.p/p1-1)*100:null,d=ch24(c);
+  const nw=mktNews(sym);if(nw.n&&nw.first)r.push('📰 новость: «'+ntxt(nw.first).slice(0,60)+'»');
+  if(ch1!=null&&Math.abs(ch1)>=2)r.push((ch1>0?'цена выросла на ':'цена упала на ')+cm(Math.abs(ch1).toFixed(1))+'% за час'+(side==='L'&&ch1<0?' — покупка на просадке':side==='S'&&ch1>0?' — шорт на росте':side==='L'?' — заход по движению':' — заход по движению'));
+  else if(Math.abs(d)>=8)r.push('за 24ч '+(d>0?'+':'')+cm(d.toFixed(1))+'%');
+  const m=(MKT.res||[]).find(x=>x.s===sym);if(m)r.push('🧠 анализ: '+(m.dir==='up'?'рост':'падение')+' '+m.sc);
+  const b=(BRK.res||[]).find(x=>x.s===sym);if(b)r.push('🎯 пробой '+(b.dir==='up'?'вверх':'вниз'));
+  return r.slice(0,2).join(' · ')}
+function whParse(st){const out={};((st&&st.assetPositions)||[]).forEach(x=>{const p=x.position;if(!p)return;const sz=+p.szi;if(!sz)return;
+  out[p.coin]={c:p.coin,sz,px:+p.entryPx,v:+p.positionValue,pnl:+p.unrealizedPnl,lev:p.leverage?+p.leverage.value:0,liq:p.liquidationPx?+p.liquidationPx:null,roe:+p.returnOnEquity}});
+  return {av:+(st&&st.marginSummary&&st.marginSummary.accountValue||0),p:out}}
+function whEvents(a,old,neu){const w=WH.list.find(x=>x.a===a),E=[],now=Date.now();
+  const add=(k,p,usd)=>{const side=p.sz>0?'L':'S',sym=hlSym(p.c);E.push({t:now,a,n:w&&w.n||'',c:p.c,s:sym,side,k,usd,px:p.px,lev:p.lev,why:whWhy(sym,side)})};
+  Object.values(neu).forEach(p=>{const o=old[p.c];
+    if(!o)add('open',p,Math.abs(p.v));
+    else if(Math.sign(o.sz)!==Math.sign(p.sz))add('flip',p,Math.abs(p.v));
+    else{const r=Math.abs(p.sz)/Math.abs(o.sz);if(r>1.15)add('add',p,Math.abs(p.v)*(1-1/r));else if(r<.85)add('cut',p,Math.abs(o.v)*(1-r))}});
+  Object.values(old).forEach(o=>{if(!neu[o.c])add('close',o,Math.abs(o.v))});
+  return E.filter(e=>e.usd>=50000)}
+async function whScan(){if(WH.busy||document.hidden)return;WH.busy=1;try{
+  await whLoadList();if(!WH.list.length)return;WH.done=0;const L=WH.list.slice(),fresh={};let i=0,fail=0;
+  const work=async()=>{while(i<L.length){const w=L[i++];try{const st=await hlPost({type:'clearinghouseState',user:w.a});const r=whParse(st);WH.pos[w.a]=r;fresh[w.a]=r.p}catch(e){fail++;if(String(e).includes('429'))await new Promise(r=>setTimeout(r,1500))}WH.done++;
+    if(WH.done%10===0&&blOpen&&blTab==='wh')renderBL()}};
+  await Promise.all([work(),work(),work()]);
+  const ev=[];Object.entries(fresh).forEach(([a,p])=>{if(WH.st[a])ev.push(...whEvents(a,WH.st[a],p));WH.st[a]=p});
+  if(ev.length){WH.ev=ev.concat(WH.ev).slice(0,150);LS.set('cbWhEv',WH.ev);
+    const big=ev.filter(e=>e.usd>=1e6&&(e.k==='open'||e.k==='flip'||e.k==='add'));if(big.length&&AS.ntoast!==0){const e=big[0];toast('🐋 '+whName(WH.list.find(x=>x.a===e.a))+' '+whKind(e)+' '+e.c+' '+whM(e.usd),coins.has(e.s)?e.s:'')}}
+  /* снимок храним компактно, чтобы после перезапуска видеть, что изменилось */
+  LS.set('cbWhS',WH.st);WH.t=Date.now();WH.fail=fail;
+}finally{WH.busy=0;if(blOpen&&blTab==='wh')renderBL()}}
+const whKind=e=>({open:e.side==='L'?'открыл ЛОНГ':'открыл ШОРТ',add:e.side==='L'?'докупил ЛОНГ':'добавил ШОРТ',cut:e.side==='L'?'сократил ЛОНГ':'сократил ШОРТ',close:e.side==='L'?'закрыл ЛОНГ':'закрыл ШОРТ',flip:e.side==='L'?'перевернулся в ЛОНГ':'перевернулся в ШОРТ'})[e.k];
+/* когда вошёл: по сделкам за 30 дней ищем момент, с которого позиция открыта */
+async function whFills(a){const c=WH.fills[a];if(c&&Date.now()-c.t<6e5)return c.f;
+  let f=[];try{f=await hlPost({type:'userFillsByTime',user:a,startTime:Date.now()-30*864e5,aggregateByTime:true})||[]}catch(e){}
+  f.sort((x,y)=>x.time-y.time);WH.fills[a]={t:Date.now(),f};return f}
+function whEntryT(f,coin,sz){let t=null,first=null;f.forEach(x=>{if(x.coin!==coin)return;if(first==null)first=x.time;const sp=+x.startPosition;if(sp===0||Math.sign(sp)!==Math.sign(sz))t=x.time});return t||(first?{before:first}:null)}
+const whAgo=t=>{if(!t)return '>30 дн.';if(t.before)return 'раньше '+whAgo(t.before).replace(' назад','');const m=(Date.now()-t)/6e4;return m<60?Math.round(m)+' мин назад':m<1440?Math.round(m/60)+' ч назад':Math.round(m/1440)+' дн. назад'};
+/* Binance: % топ-трейдеров в лонге (официальная статистика) */
+async function whBn(){if(WH.bnBusy||Date.now()-WH.bnT<3e5&&Object.keys(WH.bn).length)return;WH.bnBusy=1;try{
+  const top=[...coins.values()].filter(c=>!isStable(c)&&c.p>0).sort((a,b)=>b.vol-a.vol).slice(0,30);let i=0;
+  const w=async()=>{while(i<top.length){const c=top[i++];try{const d=await bjf('/futures/data/topLongShortPositionRatio?symbol='+c.s+'&period=1h&limit=25');
+    if(d&&d.length){const L=+d[d.length-1].longAccount,L0=+d[0].longAccount;WH.bn[c.s]={l:L*100,d:(L-L0)*100,r:+d[d.length-1].longShortRatio}}}catch(e){}}};
+  await Promise.all([w(),w(),w()]);WH.bnT=Date.now()}finally{WH.bnBusy=0;if(blOpen&&blTab==='wh')renderBL()}}
+async function whBnOne(sym){const o=WH.bn[sym];if(o&&Date.now()-(o.t||WH.bnT)<3e5)return o;try{const d=await bjf('/futures/data/topLongShortPositionRatio?symbol='+sym+'&period=1h&limit=25');
+  if(d&&d.length){const L=+d[d.length-1].longAccount,L0=+d[0].longAccount;WH.bn[sym]={l:L*100,d:(L-L0)*100,r:+d[d.length-1].longShortRatio,t:Date.now()}}}catch(e){}return WH.bn[sym]}
+/* свод по монетам */
+function whCoins(){const m={};WH.list.forEach(w=>{const r=WH.pos[w.a];if(!r)return;Object.values(r.p).forEach(p=>{const k=p.c,o=m[k]||(m[k]={c:k,s:hlSym(k),lv:0,sv:0,ln:0,sn:0,lpx:0,spx:0});
+  if(p.sz>0){o.lv+=Math.abs(p.v);o.ln++;o.lpx+=p.px*Math.abs(p.v)}else{o.sv+=Math.abs(p.v);o.sn++;o.spx+=p.px*Math.abs(p.v)}})});
+  return Object.values(m).sort((a,b)=>(b.lv+b.sv)-(a.lv+a.sv))}
+function whView(L,q){
+  const age=Date.now()-WH.t;if(!WH.busy&&(age>9e4))whScan();if(WH.sub==='bn')whBn();
+  const tab=(k,t)=>'<button class="bk'+(WH.sub===k?' on':'')+'" data-wsub="'+k+'">'+t+'</button>';
+  let h='<div class="bkc">'+tab('ev','📜 Лента')+tab('wh','🐋 Киты')+tab('co','🪙 Монеты')+tab('bn','Binance топ')+'</div>';
+  if(WH.busy)h+='<div class="bkh">⏳ Обновляю позиции китов: '+WH.done+' из '+(WH.list.length||'…')+'</div>';
+  else if(WH.t)h+='<div class="bkh">Hyperliquid · '+WH.list.length+' китов · обновлено '+new Date(WH.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+' · авто каждые 1,5 мин'+(WH.fail?' · не ответили: '+WH.fail:'')+'</div>';
+  const Q=q?q.replace(/USDT$/,''):'';
+  if(WH.sub==='ev'){let v=WH.ev;if(Q)v=v.filter(e=>e.c.toUpperCase().includes(Q)||(e.n||'').toUpperCase().includes(Q));
+    h+=v.length?v.slice(0,80).map(e=>{const col=e.k==='close'||e.k==='cut'?'#aab2c5':e.side==='L'?'#26dc96':'#ff5c5c';
+      return '<div class="whr" data-wc="'+e.s+'"><div class="whl"><b style="color:'+col+'">'+(e.side==='L'?'🟢':'🔴')+' '+whKind(e)+' '+esc(e.c)+'</b><span>'+whM(e.usd)+'</span></div>'
+        +'<small>'+esc(e.n||whShort(e.a))+' · по '+fPr(e.px)+(e.lev?' · ×'+e.lev:'')+' · '+new Date(e.t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</small>'
+        +(e.why?'<small class="why">💡 Возможная причина: '+esc(e.why)+'</small>':'')+'</div>'}).join('')
+      :'<div class="whe">'+(WH.t?'Пока новых сделок нет. Лента заполняется сама: каждые 1,5 мин сравниваю позиции китов и показываю, кто что открыл, докупил или закрыл (от $50K).':'Загружаю китов…')+'</div>'}
+  else if(WH.sub==='wh'){let v=WH.list.filter(w=>WH.pos[w.a]);if(Q)v=v.filter(w=>(w.n||'').toUpperCase().includes(Q)||Object.keys(WH.pos[w.a].p).some(c=>c.toUpperCase().includes(Q)));
+    v.sort((a,b)=>(WH.pos[b.a].av||b.av)-(WH.pos[a.a].av||a.av));
+    h+=v.map(w=>{const r=WH.pos[w.a],ps=Object.values(r.p).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)),op=WH.open===w.a;
+      let s='<div class="whr" data-wa="'+w.a+'"><div class="whl"><b>🐋 '+esc(whName(w))+'</b><span>'+whM(r.av||w.av)+'</span></div>'
+        +'<small>за месяц '+(w.pm>=0?'+':'−')+whM(w.pm)+' ('+(w.rm>=0?'+':'')+cm((w.rm*100).toFixed(0))+'%) · за всё время '+(w.pa>=0?'+':'−')+whM(w.pa)+'</small>'
+        +'<div class="whp">'+(ps.length?ps.slice(0,op?99:5).map(p=>'<i class="'+(p.sz>0?'l':'s')+'">'+(p.sz>0?'L ':'S ')+esc(p.c)+' '+whM(p.v)+'</i>').join(''):'<i>нет открытых позиций</i>')+'</div>';
+      if(op){s+='<div class="whd">'+ps.map(p=>{const f=WH.fills[w.a],et=f?whEntryT(f.f,p.c,p.sz):undefined;
+          return '<div class="whpr" data-wc="'+hlSym(p.c)+'"><b class="'+(p.sz>0?'l':'s')+'">'+(p.sz>0?'ЛОНГ':'ШОРТ')+' '+esc(p.c)+'</b> '+whM(p.v)+' · ×'+p.lev+'<br>вход '+fPr(p.px)+' · '+(p.pnl>=0?'<span class="l">+':'<span class="s">−')+whM(p.pnl)+'</span>'
+            +(p.liq?' · ликв. '+fPr(p.liq):'')+'<br>⏱ вошёл: '+(et===undefined?'загружаю…':whAgo(et))+'</div>'}).join('')
+          +'<button class="bk" data-wx="'+w.a+'">Открыть кошелёк в Hyperliquid ↗</button></div>'}
+      return s+'</div>'}).join('')||'<div class="whe">Загружаю позиции китов…</div>'}
+  else if(WH.sub==='co'){let v=whCoins();if(Q)v=v.filter(o=>o.c.toUpperCase().includes(Q));
+    h+=v.slice(0,40).map(o=>{const tot=o.lv+o.sv,lp=tot?o.lv/tot*100:50;
+      return '<div class="whr" data-wc="'+o.s+'"><div class="whl"><b>'+esc(o.c)+'</b><span>'+whM(tot)+'</span></div>'
+        +'<div class="whbar"><i style="width:'+lp+'%"></i></div>'
+        +'<small><span class="l">ЛОНГ '+whM(o.lv)+' ('+o.ln+')'+(o.lv?' · ср. вход '+fPr(o.lpx/o.lv):'')+'</span><br><span class="s">ШОРТ '+whM(o.sv)+' ('+o.sn+')'+(o.sv?' · ср. вход '+fPr(o.spx/o.sv):'')+'</span></small></div>'}).join('')||'<div class="whe">Загружаю…</div>'}
+  else{let v=Object.entries(WH.bn).map(([s,o])=>({s,...o}));if(Q)v=v.filter(o=>o.s.includes(Q));v.sort((a,b)=>Math.abs(b.l-50)-Math.abs(a.l-50));
+    h+='<div class="bkh">Сколько % топ-трейдеров Binance (по размеру позиций) сейчас в лонге и как это изменилось за 24ч. Официальная статистика Binance — отдельных трейдеров Binance не показывает.</div>'
+      +(v.length?v.map(o=>'<div class="whr" data-wc="'+o.s+'"><div class="whl"><b>'+esc(o.s.replace('USDT',''))+'</b><span class="'+(o.l>=50?'l':'s')+'">'+Math.round(o.l)+'% в лонге</span></div><div class="whbar"><i style="width:'+o.l+'%"></i></div>'
+        +'<small>за 24ч '+(o.d>=0?'+':'')+cm(o.d.toFixed(1))+'% · лонг/шорт '+cm(o.r.toFixed(2))+'</small></div>').join(''):'<div class="whe">Загружаю статистику Binance…</div>')}
+  h+='<div class="bkh" style="padding:12px 10px 18px;line-height:1.45">Киты — крупные трейдеры Hyperliquid (биржа, где все кошельки публичные). Причина сделки — только догадка по тому, что происходило с монетой в этот момент. Не повторяйте сделки вслепую: у китов другие деньги и цели.</div>';
+  L.innerHTML=h}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest||!t.closest('#blist'))return;
+  const sb=t.closest('[data-wsub]');if(sb){WH.sub=sb.dataset.wsub;LS.set('cbWhSub',WH.sub);renderBL();return}
+  const wx=t.closest('[data-wx]');if(wx){openURL('https://app.hyperliquid.xyz/explorer/address/'+wx.dataset.wx);return}
+  const wc=t.closest('[data-wc]');if(wc&&(t.closest('.whpr')||!t.closest('[data-wa]'))){const s=wc.dataset.wc;if(coins.has(s)){openChart(s)}else toast(s.replace('USDT','')+' нет на '+(AS.mkt==='fut'?'фьючерсах':'споте')+' Binance');return}
+  const wa=t.closest('[data-wa]');if(wa){const a=wa.dataset.wa;WH.open=WH.open===a?'':a;renderBL();if(WH.open)whFills(a).then(()=>{if(blOpen&&blTab==='wh')renderBL()})}},true);
+setInterval(()=>{if(!document.hidden&&((blOpen&&blTab==='wh')||(WH.chart&&cur&&$('#cv').style.display==='flex'))&&Date.now()-WH.t>9e4)whScan()},15000);
+/* ---- киты на графике ---- */
+async function whChartLoad(){if(!WH.chart||!cur)return;const sym=cur,coin=hlCoin(sym);
+  if(!WH.t||Date.now()-WH.t>9e4)await whScan();if(sym!==cur)return;
+  const holders=WH.list.filter(w=>WH.pos[w.a]&&WH.pos[w.a].p[coin]).sort((a,b)=>Math.abs(WH.pos[b.a].p[coin].v)-Math.abs(WH.pos[a.a].p[coin].v)).slice(0,8);
+  const bn=CM==='fut'||coins.has(sym)?await whBnOne(sym):null;
+  await Promise.all(holders.map(w=>whFills(w.a).catch(()=>[])));if(sym!==cur)return;
+  WH.cf={sym,bn,h:holders.map(w=>{const p=WH.pos[w.a].p[coin],f=WH.fills[w.a];return {w,p,et:f?whEntryT(f.f,coin,p.sz):null}})};whCard()}
+function whCard(){const el=$('#whc'),b=$('#whb');if(b)b.classList.toggle('on',!!WH.chart);if(!el)return;
+  if(!WH.chart||!cur){el.style.display='none';anLgPos();return}
+  const c=WH.cf&&WH.cf.sym===cur?WH.cf:null;let h='';
+  if(!c)h='🐋 Загружаю китов…';
+  else{const L=c.h.filter(x=>x.p.sz>0),S=c.h.filter(x=>x.p.sz<0),sv=a=>a.reduce((s,x)=>s+Math.abs(x.p.v),0);
+    h='<b>🐋 Киты HL:</b> '+(c.h.length?'<span class="l">'+L.length+' лонг '+whM(sv(L))+'</span> · <span class="s">'+S.length+' шорт '+whM(sv(S))+'</span>':'нет позиций по этой монете');
+    if(c.bn)h+='<br><b>Топ Binance:</b> <span class="'+(c.bn.l>=50?'l':'s')+'">'+Math.round(c.bn.l)+'% в лонге</span> ('+(c.bn.d>=0?'+':'')+cm(c.bn.d.toFixed(1))+'% за 24ч)'}
+  el.innerHTML=h+'<button id="whcx">✕</button>';el.style.display='block';anLgPos()}
+$('#whc').addEventListener('pointerdown',e=>e.stopPropagation(),true);
+$('#whc').onclick=e=>{if(e.target.id==='whcx')whToggle(false)};
+function whToggle(on){WH.chart=on;LS.set('cbWhC',on);WH.cf={};whCard();if(on){whChartLoad();toast('🐋 Киты на графике: входы крупных трейдеров Hyperliquid и % топ-трейдеров Binance')}}
+$('#whb').onclick=()=>whToggle(!WH.chart);
+setInterval(()=>{if(WH.chart&&cur&&$('#cv').style.display==='flex'&&!document.hidden)whChartLoad()},90000);
+function drawWH(w,h,right){const c=WH.cf;if(!WH.chart||!c||c.sym!==cur||!c.h||!series)return;ox.save();ox.font='700 10.5px system-ui';ox.textBaseline='middle';
+  const used=[];c.h.forEach((x,i)=>{const p=x.p,y=series.priceToCoordinate(p.px);if(y==null||y<0||y>h)return;const L=p.sz>0,col=L?'#26dc96':'#ff5c5c';
+    let x0=0;const et=x.et&&!x.et.before?x.et:null;if(et){const xx=t2x(Math.floor(et/1000));if(xx!=null)x0=Math.max(0,xx)}
+    ox.strokeStyle=col;ox.globalAlpha=.85;ox.setLineDash([2,3]);ox.lineWidth=1.3;ox.beginPath();ox.moveTo(x0,y);ox.lineTo(right,y);ox.stroke();ox.setLineDash([]);
+    if(et&&x0>0){ox.fillStyle=col;ox.beginPath();ox.arc(x0,y,4.5,0,7);ox.fill()}
+    let ly=y;while(used.some(u=>Math.abs(u-ly)<15))ly+=15;used.push(ly);
+    const txt='🐋 '+(L?'L':'S')+' '+whM(p.v)+' ×'+p.lev+' · '+whName(x.w).slice(0,12),tw=ox.measureText(txt).width+10,lx0=Math.min(Math.max(x0+8,4),right-tw-60);
+    ox.globalAlpha=.92;ox.fillStyle='rgba(15,19,27,.85)';ox.fillRect(lx0,ly-8,tw,16);ox.fillStyle=col;ox.fillText(txt,lx0+5,ly);
+    if(p.liq){const yl=series.priceToCoordinate(p.liq);if(yl!=null&&yl>0&&yl<h){ox.globalAlpha=.45;ox.strokeStyle=col;ox.setLineDash([1,4]);ox.beginPath();ox.moveTo(right*.55,yl);ox.lineTo(right,yl);ox.stroke();ox.setLineDash([]);
+      ox.globalAlpha=.7;ox.fillStyle=col;ox.fillText('ликв. '+whName(x.w).slice(0,8),right*.55+4,yl-7)}}});
   ox.restore()}
 /* ---------- авто-фигуры теханализа ---------- */
 let PLEG=null,PATS=[],patT=0,PSRC=null,PC=null,pcT=0,pcKey='';
@@ -2395,6 +2548,7 @@ function draw0(){
   }
   if(S.sz!==false){if(now-szT>1000){szT=now;szUpd()}drawSZ(w,h,right)}
   if(typeof AN!=='undefined'&&AN.on)drawAN(w,h,right);
+  if(typeof WH!=='undefined'&&WH.chart)drawWH(w,h,right);
   fading.forEach(f=>paint(f,1-(now-f.t)/1400,0));
   list.forEach(wl=>{const age=now-(seen.get(wl.key)||0);paint(wl,1,age<800?1-age/800:0)});
   const placed=[];ox.font='600 11px system-ui';ox.textAlign='left';ox.textBaseline='middle';
