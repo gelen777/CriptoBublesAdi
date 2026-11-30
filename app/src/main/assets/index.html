@@ -2846,14 +2846,19 @@ function bnUrl(sym,fut){return fut?'https://www.binance.com/ru/futures/'+sym:'ht
 /* сначала само приложение Binance (com.binance.dev): ссылки приложения → сайт внутри приложения → просто запуск; сайт — только если приложения нет */
 /* Binance не публикует формат ссылок своего приложения, поэтому есть несколько вариантов.
    Долгое нажатие на кнопку Binance — выбрать вариант, который открывает монету; выбор запоминается. */
-const BNV=[['en','www.binance.com/en/… (по умолчанию)'],['app','app.binance.com/en/…'],['nol','www.binance.com/… без языка'],['launch','Просто открыть приложение Binance']];
+const BNV=[['en','Вариант 1 — www.binance.com/en/… (по умолчанию)'],['app','Вариант 2 — app.binance.com/en/…'],['nol','Вариант 3 — www.binance.com/… без языка'],['bt','Вариант 4 — bnc://…/trade?symbol='],['bp','Вариант 5 — bnc://…/futures/МОНЕТА'],['launch','Просто открыть приложение Binance']];
 function bnLink(v,sym,fut){const b=sym.replace(/USDT$/,''),p=fut?'futures/'+sym:'trade/'+b+'_USDT?type=spot';
+  if(v==='bt')return fut?'bnc://app.binance.com/futures/trade?symbol='+sym:'bnc://app.binance.com/trade/trade?at=spot&symbol='+b.toLowerCase()+'_usdt';
+  if(v==='bp')return fut?'bnc://app.binance.com/futures/'+sym:'bnc://app.binance.com/trade/'+b+'_USDT';
   return v==='app'?'https://app.binance.com/en/'+p:v==='nol'?'https://www.binance.com/'+p:'https://www.binance.com/en/'+p}
-function openBN(sym,fut,v){if(!sym)return;v=v||LS.get('cbBnV','en');const w=bnLink('en',sym,fut);
+/* название монеты сразу копируется — если Binance откроется не на ней, достаточно вставить в поиск */
+function bnCopy(t){let ok=false;try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(e){}
+  try{navigator.clipboard&&navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}return ok}
+function openBN(sym,fut,v){if(!sym)return;bnCopy(sym.replace(/USDT$/,''));toast('📋 '+sym.replace(/USDT$/,'')+' скопирована — если Binance открылся не на ней, вставьте в поиск. Зажмите кнопку — другие варианты ссылки');v=v||LS.get('cbBnV','en');const w=bnLink('en',sym,fut);
   if(window.Android&&Android.openApp){try{Android.openApp('com.binance.dev',v==='launch'?'':bnLink(v,sym,fut),w);return}catch(e){}}
   openURL(w)}
 function bnMenu(sym,fut){const el=$('#bnm'),cv=LS.get('cbBnV','en');
-  el.innerHTML='<div class="bnmb"><b>Как открывать Binance</b><div class="bnmh">Если приложение пишет «ссылка не работает» — попробуйте другой вариант. Нажатие сразу открывает монету, выбранный вариант запоминается.</div>'
+  el.innerHTML='<div class="bnmb"><b>Как открывать Binance</b><div class="bnmh">Binance не публикует формат ссылок, поэтому попробуйте варианты по очереди: какой откроет именно эту монету — тот и оставьте (выбор запоминается). Название монеты всегда копируется — его можно вставить в поиск Binance.</div>'
     +BNV.map(([k,t])=>'<button data-v="'+k+'" class="'+(k===cv?'on':'')+'">'+(k===cv?'✓ ':'')+esc(t)+'</button>').join('')+'<button data-v="x" class="cl">Закрыть</button></div>';
   el.style.display='flex';el.onclick=e=>{const b=e.target.closest('button');if(e.target===el||b&&b.dataset.v==='x'){el.style.display='none';return}
     if(b){LS.set('cbBnV',b.dataset.v);el.style.display='none';openBN(sym,fut,b.dataset.v)}}}
