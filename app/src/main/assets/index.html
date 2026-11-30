@@ -2897,5 +2897,20 @@ const upd=()=>{const oh=S.hist;S.hist=$('#hist').value;S.ptf=$('#ptf').value;pcK
 function startBubbles(n){initBubbles().catch(()=>{$('#hint').textContent='Нет связи с Binance, пробую снова… (проверьте интернет/VPN)';setTimeout(()=>{if(!coins.size)startBubbles((n||0)+1)},Math.min(15000,3000*((n||0)+1)))})}
 startBubbles(0);
 tickBubbles();draw();
+/* ===== восстановление экрана =====
+   Когда приложение свёрнуто (например, ушли в Binance), Android может выгрузить его из памяти, и при возврате
+   оно запускалось заново с главной страницы. Теперь запоминаем, где вы были (график/карточка монеты, рынок),
+   и при запуске сразу возвращаем туда. */
+function navNow(){const cv=$('#cv'),co=$('#coin');
+  if(cur&&cv&&cv.style.display==='flex')return {v:'chart',s:cur,mk:CM};
+  if(typeof CC!=='undefined'&&CC&&CC.s&&co&&co.style.display!=='none'&&co.style.display!=='')return {v:'coin',s:CC.s,mk:AS.mkt};
+  return {v:'main',mk:AS.mkt}}
+function navSave(){try{const n=navNow();n.t=Date.now();LS.set('cbNav',n)}catch(e){}}
+setInterval(navSave,3000);document.addEventListener('visibilitychange',()=>{if(document.hidden)navSave()});window.addEventListener('pagehide',navSave);
+(function navRestore(){const n=LS.get('cbNav',null);if(!n||n.v==='main'||!n.s||Date.now()-(n.t||0)>12*36e5)return;
+  if(n.mk&&n.mk!==AS.mkt){AS.mkt=n.mk;try{saveAll();switchMarket()}catch(e){}}
+  if(n.v==='chart'){openChart(n.s);return}
+  /* карточке монеты нужны загруженные монеты — ждём их до 20 с */
+  let k=0;const t=setInterval(()=>{if(coins.has(n.s)){clearInterval(t);if(!cur||$('#cv').style.display!=='flex')openCoin(n.s)}else if(++k>40)clearInterval(t)},500)})();
 </script><div id="bnm"></div>
 </body></html>
