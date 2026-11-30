@@ -1,0 +1,29 @@
+name: Build PC (Windows exe)
+on:
+  push:
+    paths: ['pc/**', '.github/workflows/build-pc.yml', 'app/src/main/assets/index.html']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Copy interface
+        run: copy app\src\main\assets\index.html pc\index.html
+      - name: Install
+        working-directory: pc
+        run: npm install --no-audit --no-fund
+      - name: Build exe
+        working-directory: pc
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npx electron-builder --win portable nsis --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CryptoBubblesAdi-Windows
+          path: |
+            pc/dist/CryptoBubblesAdi.exe
+            pc/dist/CryptoBubblesAdi-Setup.exe

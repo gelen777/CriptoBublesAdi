@@ -1,0 +1,19 @@
+{
+  "name": "crypto-bubbles-adi",
+  "productName": "Крипто Бабл Ади",
+  "version": "1.0.0",
+  "description": "Крипто Бабл Ади для ПК",
+  "main": "main.js",
+  "author": "gelen777",
+  "license": "UNLICENSED",
+  "scripts": { "start": "electron .", "dist": "electron-builder --win portable nsis --x64" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "com.gelen777.cryptobubblesadi",
+    "productName": "CryptoBubblesAdi",
+    "files": ["main.js", "preload.js", "index.html", "icon.png"],
+    "win": { "icon": "icon.ico", "artifactName": "CryptoBubblesAdi-${version}-${arch}-${target}.${ext}" },
+    "portable": { "artifactName": "CryptoBubblesAdi.exe" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "CryptoBubblesAdi-Setup.exe", "shortcutName": "Крипто Бабл Ади" }
+  }
+}
