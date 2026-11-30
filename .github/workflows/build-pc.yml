@@ -23,7 +23,7 @@ jobs:
         run: npx electron-builder --win portable nsis --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
-          name: CryptoBubblesAdi-Windows
+          name: CryptoBallAnalyze-Windows
           path: |
-            pc/dist/CryptoBubblesAdi.exe
-            pc/dist/CryptoBubblesAdi-Setup.exe
+            pc/dist/CryptoBallAnalyze.exe
+            pc/dist/CryptoBallAnalyze-Setup.exe

@@ -1,8 +1,8 @@
 {
   "name": "crypto-bubbles-adi",
-  "productName": "Крипто Бабл Ади",
+  "productName": "CryptoBallAnalyze",
   "version": "1.0.0",
-  "description": "Крипто Бабл Ади для ПК",
+  "description": "CryptoBallAnalyze для ПК",
   "main": "main.js",
   "author": "gelen777",
   "license": "UNLICENSED",
@@ -10,10 +10,10 @@
   "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
   "build": {
     "appId": "com.gelen777.cryptobubblesadi",
-    "productName": "CryptoBubblesAdi",
+    "productName": "CryptoBallAnalyze",
     "files": ["main.js", "preload.js", "index.html", "icon.png"],
-    "win": { "icon": "icon.ico", "artifactName": "CryptoBubblesAdi-${version}-${arch}-${target}.${ext}" },
-    "portable": { "artifactName": "CryptoBubblesAdi.exe" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "CryptoBubblesAdi-Setup.exe", "shortcutName": "Крипто Бабл Ади" }
+    "win": { "icon": "icon.ico", "artifactName": "CryptoBallAnalyze-${version}-${arch}-${target}.${ext}" },
+    "portable": { "artifactName": "CryptoBallAnalyze.exe" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "CryptoBallAnalyze-Setup.exe", "shortcutName": "CryptoBallAnalyze" }
   }
 }

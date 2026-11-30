@@ -3,8 +3,9 @@
     <queries><package android:name="com.binance.dev" /></queries>
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="Крипто-пузыри"
-        android:icon="@android:drawable/ic_menu_compass"
+        android:label="CryptoBallAnalyze"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true"

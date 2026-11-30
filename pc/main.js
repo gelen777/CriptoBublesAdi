@@ -31,7 +31,7 @@ function createWindow() {
   const st = loadState();
   win = new BrowserWindow({
     x: st.x, y: st.y, width: st.width || 1280, height: st.height || 860, minWidth: 380, minHeight: 600,
-    backgroundColor: '#0B0E14', title: 'Крипто Бабл Ади', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true,
+    backgroundColor: '#0B0E14', title: 'CryptoBallAnalyze', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, webSecurity: false, backgroundThrottling: false }
   });
   if (st.max) win.maximize();
@@ -74,6 +74,8 @@ ipcMain.on('reload', () => { if (win) win.loadFile(pageFile()); });
 ipcMain.on('check', () => checkUpdate(true));
 ipcMain.on('open', (e, url) => { if (/^https?:/.test(url)) shell.openExternal(url); });
 
+// папка настроек остаётся прежней, чтобы после переименования не потерялись избранное, рисунки и настройки
+app.setPath('userData', path.join(app.getPath('appData'), 'Крипто Бабл Ади'));
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
