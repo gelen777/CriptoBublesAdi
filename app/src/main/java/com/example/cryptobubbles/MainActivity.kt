@@ -107,6 +107,19 @@ class MainActivity : Activity() {
     inner class Bridge {
         @JavascriptInterface fun reload() { runOnUiThread { if (alive) loadApp() } }
         @JavascriptInterface fun check() { checkUpdate(true) }
+        /* открыть ссылку именно в приложении (например Binance): пробуем ссылки по очереди внутри пакета,
+           потом просто запускаем приложение, и только если его нет — открываем сайт в браузере */
+        @JavascriptInterface fun openApp(pkg: String, urls: String, fallback: String) { runOnUiThread {
+            for (u in urls.split("\n").filter { it.isNotBlank() }) {
+                try {
+                    val i = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(i); return@runOnUiThread
+                } catch (e: Exception) {}
+            }
+            try { packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it); return@runOnUiThread } } catch (e: Exception) {}
+            try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(fallback))) }
+            catch (e: Exception) { Toast.makeText(this@MainActivity, "Не удалось открыть", Toast.LENGTH_SHORT).show() }
+        } }
         /* сетевой запрос из приложения, без ограничений браузера (CORS): нужен для истории фьючерсов */
         @JavascriptInterface fun get(id: Int, url: String, ms: Int) {
             Thread {

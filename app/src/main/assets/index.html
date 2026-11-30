@@ -2840,7 +2840,10 @@ function openURL(u){if(window.Android)location.href=u;else window.open(u,'_blank
 function openTW(sym,fut,tf){if(sym)openURL(twUrl(sym,fut,tf))}
 /* Binance: открыть эту монету в приложении Binance (если установлено) или на сайте — спот или фьючерсы, как выбрано у нас */
 function bnUrl(sym,fut){return fut?'https://www.binance.com/ru/futures/'+sym:'https://www.binance.com/ru/trade/'+sym.replace(/USDT$/,'')+'_USDT?type=spot'}
-function openBN(sym,fut){if(sym)openURL(bnUrl(sym,fut))}
+/* сначала само приложение Binance (com.binance.dev): ссылки приложения → сайт внутри приложения → просто запуск; сайт — только если приложения нет */
+function openBN(sym,fut){if(!sym)return;const w=bnUrl(sym,fut),path=w.replace('https://www.binance.com','');
+  if(window.Android&&Android.openApp){try{Android.openApp('com.binance.dev',['https://app.binance.com'+path,w,'bnc://app.binance.com'+path].join('\n'),w);return}catch(e){}}
+  openURL(w)}
 $('#vw').onclick=()=>openBN(cur,CM==='fut');
 /* все внешние ссылки (новости, TradingView, CoinGecko) открываются в своём приложении или браузере */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();openURL(a.href)},true);
