@@ -21,6 +21,7 @@ html,body{height:100%;margin:0;background:#0b0e14;color:#d6dae3;font:14px system
 #tfs{display:flex;gap:2px}#tfs button{background:transparent;border:0;color:#d1d4dc;padding:6px 8px}#tfs button.on{background:#2a2e39;color:#2962ff}
 #lg{position:absolute;top:6px;left:6px;z-index:2;font-size:12px;pointer-events:none;color:#d1d4dc;line-height:1.6;background:rgba(19,23,34,.72);padding:1px 6px;border-radius:6px}#lg span{color:#787b86;margin-left:6px}#lg i{font-style:normal;margin-left:2px}
 #dbg{font-size:11px;color:#787b86}
+#vw.bnb,#ctv.bnb{color:#f0b90b;font-weight:700}#vw.bnb{font-size:13px;padding-left:9px;padding-right:9px}
 #stat{display:none;position:absolute;right:70px;top:50px;z-index:2;pointer-events:auto;touch-action:none;cursor:move;user-select:none;font:700 12px system-ui}
 #stat table{border-collapse:separate;border-spacing:2px}
 #stat th{background:#3a4152;color:#fff;padding:4px 10px}
@@ -277,7 +278,7 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
 </div>
 <div id="cv">
   <div id="bar">
-    <div class="r1"><button id="back" aria-label="Назад">‹</button><div class="tt"><span id="ttl"></span><div class="sub"><span id="st">● нет связи</span><span id="dbg"></span></div></div><button id="fstar" class="fs" aria-label="В избранное">☆</button><button id="vw" class="tv">TW</button><button id="gear" aria-label="Настройки">⚙</button></div>
+    <div class="r1"><button id="back" aria-label="Назад">‹</button><div class="tt"><span id="ttl"></span><div class="sub"><span id="st">● нет связи</span><span id="dbg"></span></div></div><button id="fstar" class="fs" aria-label="В избранное">☆</button><button id="vw" class="tv bnb">Binance</button><button id="gear" aria-label="Настройки">⚙</button></div>
     <div class="r2"><div id="tfs"><button data-tf="1m">1м</button><button data-tf="5m">5м</button><button data-tf="15m">15м</button><button data-tf="1h">1ч</button><button data-tf="4h">4ч</button><button data-tf="1d">1д</button><button data-tf="1w">1н</button></div></div>
     <div class="r3"><button id="ladb" class="tl" style="display:none"></button><button id="szb" class="tl">🛑 Остановки</button><button id="szcfg" class="tl" title="Настроить остановки">⚙</button><button id="patb" class="tl">△ Фигуры</button><button id="drb" class="tl">✏ Рисовать</button><button id="anb" class="tl">🧠 Анализ</button><button id="cmpb" class="tl">⇆ Сравнить</button><button id="indb" class="tl" style="display:none"></button></div>
   </div>
@@ -1517,7 +1518,7 @@ function renderCoin(){renderCoin0();fillCoinNews();CSZ.t=0;szCoinRender()}
 function fillCoinNews(){const el=$('#cnews');if(!el||!CC)return;const L=NEWS.filter(n=>n.syms.includes(CC.s)).slice(0,6);el.innerHTML=L.length?'<div class="h3">Новости по '+esc(CC.n)+'</div>'+L.map(newsRow).join(''):''}
 function renderCoin0(){
   const c=CC,ov=CCtab==='ov',row=(l,v)=>'<div class="drow"><span>'+l+'</span><b>'+v+'</b></div>';
-  const body=ov?'<div class="nm">'+esc(c.nm||c.n)+(c.nm&&c.nm.toUpperCase()!==c.n?' <small>'+esc(c.n)+'</small>':'')+'</div><div class="row2"><div><div id="cbig" class="big"></div><div id="cchg"></div></div><div class="acts"><button id="cchart">📈 График и заявки</button><button id="ctv">TradingView</button></div></div>'
+  const body=ov?'<div class="nm">'+esc(c.nm||c.n)+(c.nm&&c.nm.toUpperCase()!==c.n?' <small>'+esc(c.n)+'</small>':'')+'</div><div class="row2"><div><div id="cbig" class="big"></div><div id="cchg"></div></div><div class="acts"><button id="cchart">📈 График и заявки</button><button id="ctv" class="bnb">◆ Binance</button></div></div>'
       +'<div id="cnews"></div><canvas id="cch"></canvas><div class="pt" id="cpt"></div><div id="csz"></div>'
       +'<div class="conv"><label>'+esc(c.n)+'<input id="cv1" value="1" inputmode="decimal"></label><span>⇌</span><label>USD<input id="cv2" inputmode="decimal"></label></div><div class="h3">Списки</div><div class="chips" id="cl"></div>'
     :'<div id="cdt"></div>';
@@ -1568,7 +1569,7 @@ $('#coin').onclick=e=>{
   else if(b.dataset.p){CCp=b.dataset.p;updCoin()}
   else if(b.dataset.l){const k=b.dataset.l,L=k==='fav'?LISTS.fav:k==='block'?LISTS.block:(LISTS.watch.find(w=>w.id===k.slice(2))||{coins:[]}).coins,i=L.indexOf(CC.s);i<0?L.push(CC.s):L.splice(i,1);saveAll();updCoin();VIS=visible()}
   else if(b.id==='cchart'){const s=CC.s;closeCoin();openChart(s,'own')}
-  else if(b.id==='ctv'){openTW(CC.s,AS.mkt==='fut',S.tf)}
+  else if(b.id==='ctv'){openBN(CC.s,AS.mkt==='fut')}
 };
 $('#coin').oninput=e=>{
   if(!CC)return;const a=parseFloat(String(e.target.value).replace(',','.'));
@@ -2779,7 +2780,7 @@ function setView(v){
   S.view=v;save();const tv=v==='tv';
   $('#chart').style.display=$('#ov').style.display=tv?'none':'block';
   $('#tvw').style.display=tv?'block':'none';applySide();
-  $('#vw').textContent=tv?'Свой':'TW';$('#lg').style.display=tv?'none':'block';
+  $('#vw').textContent=tv?'Свой':'Binance';$('#lg').style.display=tv?'none':'block';
   if(tv)showTV();
 }
 const NICE=[.005,.01,.02,.05,.1,.2,.25,.5,1,2,5];
@@ -2837,7 +2838,10 @@ $('#back').onclick=()=>{gen++;cur=null;closeSock();$('#cv').style.display='none'
 function twUrl(sym=cur,fut=CM==='fut',tf=S.tf){const iv={'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D','1w':'W'}[tf]||'15';return 'https://www.tradingview.com/chart/?symbol='+encodeURIComponent('BINANCE:'+sym+(fut?'.P':''))+'&interval='+iv}
 function openURL(u){if(window.Android)location.href=u;else window.open(u,'_blank')}
 function openTW(sym,fut,tf){if(sym)openURL(twUrl(sym,fut,tf))}
-$('#vw').onclick=()=>openTW(cur,CM==='fut',S.tf);
+/* Binance: открыть эту монету в приложении Binance (если установлено) или на сайте — спот или фьючерсы, как выбрано у нас */
+function bnUrl(sym,fut){return fut?'https://www.binance.com/ru/futures/'+sym:'https://www.binance.com/ru/trade/'+sym.replace(/USDT$/,'')+'_USDT?type=spot'}
+function openBN(sym,fut){if(sym)openURL(bnUrl(sym,fut))}
+$('#vw').onclick=()=>openBN(cur,CM==='fut');
 /* все внешние ссылки (новости, TradingView, CoinGecko) открываются в своём приложении или браузере */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();openURL(a.href)},true);
 const markFav=()=>{const on=!!cur&&LISTS.fav.includes(cur),b=$('#fstar');b.classList.toggle('on',on);b.textContent=on?'★':'☆'};
