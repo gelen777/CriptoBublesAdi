@@ -28,6 +28,7 @@ for grp, tag in ((by_pnl, 'pnl'), (by_av, 'big'), (by_all, 'all')):
         if c['a'] in seen: continue
         seen.add(c['a']); c['t'] = tag; out.append(c)
 out = out[:70]
+import os; os.makedirs('data', exist_ok=True)
 json.dump({'t': int(time.time() * 1000), 'w': out}, open('data/whales.json', 'w'), separators=(',', ':'))
 print('saved', len(out))
 # проверка формата живых позиций на 2 кошельках (видно в логе сборки)
