@@ -497,8 +497,11 @@ const EXA={
     k:async(f,n,iv,lim,end)=>{const e=end||Date.now();
       if(!f){const I=ivx({'1m':'1min','3m':'3min','5m':'5min','15m':'15min','30m':'30min','1h':'1hour','2h':'2hour','4h':'4hour','6h':'6hour','12h':'12hour','1d':'1day','1w':'1week'},iv),L=Math.min(lim,1500);
         const r=(await xget('https://api.kucoin.com/api/v1/market/candles?type='+I+'&symbol='+n+'&startAt='+Math.floor((e-L*IVMS[iv])/1000)+'&endAt='+Math.floor(e/1000))).data;return xrows(r.map(x=>[x[0]*1000,x[1],x[3],x[4],x[2],x[5],0,x[6]]),lim,end)}
-      const I=ivx({'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'2h':120,'4h':240,'12h':720,'1d':1440,'1w':10080},iv),L=Math.min(lim,500);
-      const r=(await xget('https://api-futures.kucoin.com/api/v1/kline/query?symbol='+n+'&granularity='+I+'&from='+Math.floor(e-L*IVMS[iv])+'&to='+Math.floor(e))).data;return xrows(r.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5],0,x[6]]),lim,end)},
+      /* фьючерсы KuCoin отдают не больше 200 свечей за раз — берём страницами с конца */
+      const I=ivx({'1m':1,'5m':5,'15m':15,'30m':30,'1h':60,'2h':120,'4h':240,'12h':720,'1d':1440,'1w':10080},iv);let to=e,need=Math.min(lim,1000),all=[];
+      while(need>0){const n2=Math.min(200,need),fr=to-n2*IVMS[iv];const r=(await xget('https://api-futures.kucoin.com/api/v1/kline/query?symbol='+n+'&granularity='+I+'&from='+Math.floor(fr)+'&to='+Math.floor(to))).data||[];
+        if(!r.length)break;all=all.concat(r);need-=n2;to=fr-1}
+      return xrows(all.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5],0,x[6]]),lim,end)},
     d:async(f,n)=>{if(!f)return (await xget('https://api.kucoin.com/api/v1/market/orderbook/level2_100?symbol='+n)).data;const k=(XCS.kucoin&&XCS.kucoin.get(n))||1,d=(await xget('https://api-futures.kucoin.com/api/v1/level2/depth100?symbol='+n)).data;
       return {bids:d.bids.map(x=>[x[0],x[1]*k]),asks:d.asks.map(x=>[x[0],x[1]*k])}},
     url:(f,s)=>f?'https://www.kucoin.com/trade/futures/'+EXA.kucoin.nf(1,s):'https://www.kucoin.com/trade/'+s.replace(/USDT$/,'')+'-USDT'},
@@ -515,8 +518,8 @@ const EXA={
     t:async f=>{const d=(await xget(f?'https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES':'https://api.bitget.com/api/v2/spot/market/tickers')).data;
       return d.filter(x=>/USDT$/.test(x.symbol)).map(x=>XT(x.symbol,x.symbol,x.lastPr,f?x.open24h:x.open,x.quoteVolume,x.high24h,x.low24h))},
     k:async(f,n,iv,lim,end)=>{const q='&limit='+Math.min(lim,1000)+(end?'&endTime='+end:'');
-      if(!f){const I=ivx({'1m':'1min','3m':'3min','5m':'5min','15m':'15min','30m':'30min','1h':'1h','4h':'4h','6h':'6h','12h':'12h','1d':'1day','1w':'1week'},iv);return xrows((await xget('https://api.bitget.com/api/v2/spot/market/candles?symbol='+n+'&granularity='+I+q)).data.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5],0,x[6]]),lim,end)}
-      const I=ivx({'1m':'1m','3m':'3m','5m':'5m','15m':'15m','30m':'30m','1h':'1H','2h':'2H','4h':'4H','6h':'6H','12h':'12H','1d':'1D','1w':'1W'},iv);return xrows((await xget('https://api.bitget.com/api/v2/mix/market/candles?symbol='+n+'&productType=USDT-FUTURES&granularity='+I+q)).data.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5],0,x[6]]),lim,end)},
+      if(!f){const I=ivx({'1m':'1min','3m':'3min','5m':'5min','15m':'15min','30m':'30min','1h':'1h','4h':'4h','6h':'6h','12h':'12h','1d':'1Dutc','1w':'1Wutc'},iv);return xrows((await xget('https://api.bitget.com/api/v2/spot/market/candles?symbol='+n+'&granularity='+I+q)).data.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5],0,x[6]]),lim,end)}
+      const I=ivx({'1m':'1m','3m':'3m','5m':'5m','15m':'15m','30m':'30m','1h':'1H','2h':'2H','4h':'4H','6h':'6H','12h':'12H','1d':'1Dutc','1w':'1Wutc'},iv);return xrows((await xget('https://api.bitget.com/api/v2/mix/market/candles?symbol='+n+'&productType=USDT-FUTURES&granularity='+I+q)).data.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5],0,x[6]]),lim,end)},
     d:async(f,n)=>(await xget(f?'https://api.bitget.com/api/v2/mix/market/merge-depth?symbol='+n+'&productType=USDT-FUTURES&limit=max':'https://api.bitget.com/api/v2/spot/market/orderbook?symbol='+n+'&limit=150')).data,
     url:(f,s)=>f?'https://www.bitget.com/futures/usdt/'+s:'https://www.bitget.com/spot/'+s},
   okx:{nf:(f,s)=>s.replace(/USDT$/,'-USDT')+(f?'-SWAP':''),
@@ -561,7 +564,8 @@ const xnat=(ex,mk,s)=>{const m=XM[ex+'|'+mk];return (m&&m.get(s))||EXA[ex].nf(mk
 async function exTickers(mk,ex){ex=ex||AS.ex;const A=EXA[ex];if(!A)throw new Error('нет биржи');const L=await A.t(mk==='fut');const M=xmap(ex,mk);
   const best=new Map();L.forEach(t=>{if(!(t.p>0))return;const o=best.get(t.s);if(!o||t.q>o.q)best.set(t.s,t)});best.forEach(t=>M.set(t.s,t.n));return [...best.values()]}
 const exK=(m,sym,iv,lim,end)=>{const ex=AS.ex;return EXA[ex].k(m==='fut',xnat(ex,m,sym),iv,lim,end)};
-const exD=async(m,sym)=>{const ex=AS.ex,d=await EXA[ex].d(m==='fut',xnat(ex,m,sym));return {bids:(d.bids||[]).map(x=>[String(x[0]),+x[1]]),asks:(d.asks||[]).map(x=>[String(x[0]),+x[1]]),lastUpdateId:0}};
+const exD=async(m,sym)=>{const ex=AS.ex,d=await EXA[ex].d(m==='fut',xnat(ex,m,sym)),f=a=>(a||[]).map(x=>[String(x[0]),+x[1]]).filter(x=>+x[0]>0&&x[1]>0);
+  return {bids:f(d.bids).sort((a,b)=>b[0]-a[0]),asks:f(d.asks).sort((a,b)=>a[0]-b[0]),lastUpdateId:0}};
 const exUrl=(f,s)=>{const A=EXA[AS.ex];return A?A.url(f,s):''};
 /* живые цены для небинансовых бирж — опрос раз в 5 сек */
 let exPT=null;

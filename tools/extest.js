@@ -7,7 +7,7 @@ global.coins=new Map();global.mkCoin=()=>{};
 eval(code.replace(/^const /gm,'var ').replace(/^let /gm,'var '));
 (async()=>{
   const res=[];
-  for(const [id,name,sp,fu] of EXL){if(id==='binance'||!sp)continue;
+  const ONLY=process.argv[2];for(const [id,name,sp,fu] of EXL){if(id==='binance'||!sp||(ONLY&&!ONLY.split(',').includes(id)))continue;
     for(const f of [0,1]){if(f&&!fu)continue;const mk=f?'fut':'spot';AS.ex=id;const tag=name+' '+mk;
       try{const t0=Date.now();const L=await exTickers(mk,id);const btc=L.find(x=>x.s==='BTCUSDT'),eth=L.find(x=>x.s==='ETHUSDT');
         const big=L.filter(x=>x.q>50000).length;
