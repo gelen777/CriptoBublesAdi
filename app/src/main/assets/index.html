@@ -1087,7 +1087,7 @@ bc.addEventListener('pointermove',e=>{
 });
 const bup=e=>{
   if(!ptr)return;const p=ptr;ptr=null;
-  if(grab){const c=grab.c;grab=null;c.vs=(c.vs||0)-.05;if(!p.moved){openCoin(c.s);return}c.vx=Math.max(-40,Math.min(40,c.vx));c.vy=Math.max(-40,Math.min(40,c.vy))}
+  if(grab){const c=grab.c;grab=null;c.vs=(c.vs||0)-.05;if(!p.moved&&e.type==='pointerup'){openCoin(c.s);return}c.vx=Math.max(-40,Math.min(40,c.vx));c.vy=Math.max(-40,Math.min(40,c.vy))}
 };
 bc.addEventListener('pointerup',bup);bc.addEventListener('pointercancel',bup);
 
@@ -1664,8 +1664,12 @@ $('#lst').oninput=e=>{if(e.target.id==='lq')renderLst()};
 /* карточка монеты */
 const CP=[['h1','1H',['1m',60]],['h4','4H',['5m',48]],['d1','1D',['15m',96]],['w1','1W',['1h',168]],['mo1','1M',['4h',180]],['y1','1Y',['1d',365]]];
 let CC=null,CCs={},CCp='h1',CCtab='ov',CCt=null;
+/* защита от «сквозного» нажатия: палец отпускают на пузыре — карточка открывается мгновенно, и браузер
+   досылает то же нажатие на кнопку карточки под пальцем (например «Binance»). Первые 0,5 с нажатия в карточке игнорируем. */
+var coinOpenT=0;
+document.addEventListener('click',e=>{if(Date.now()-coinOpenT<500&&e.target.closest&&e.target.closest('#coin')){e.stopImmediatePropagation();e.preventDefault()}},true);
 function openCoin(sym){
-  const c=coins.get(sym);if(!c)return;
+  const c=coins.get(sym);if(!c)return;coinOpenT=Date.now();
   CC=c;CCs={};CCp='h1';CCtab='ov';szCoin(sym);$('#coin').style.display='block';renderCoin();
   clearInterval(CCt);CCt=setInterval(updCoin,700);
   /* каждый период грузим с повторами (сеть может ответить не с первого раза) */
@@ -3176,7 +3180,7 @@ function bnHold(btn,get){let t=0,long=0;btn.addEventListener('pointerdown',()=>{
   btn.addEventListener('click',e=>{if(long){e.stopImmediatePropagation();e.preventDefault();long=0}},true);btn.addEventListener('contextmenu',e=>e.preventDefault())}
 $('#vw').onclick=()=>openBN(cur,CM==='fut');bnHold($('#vw'),()=>[cur,CM==='fut']);
 /* кнопка в карточке монеты создаётся заново — долгое нажатие ловим на уровне документа */
-{let t=0,long=0;document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#ctv');if(!b)return;long=0;clearTimeout(t);t=setTimeout(()=>{long=1;bnMenu(CC.s,AS.mkt==='fut')},600)},true);
+{let t=0,long=0;document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#ctv');if(!b||Date.now()-coinOpenT<500)return;long=0;clearTimeout(t);t=setTimeout(()=>{long=1;bnMenu(CC.s,AS.mkt==='fut')},600)},true);
  ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(t),true));
  document.addEventListener('click',e=>{if(long&&e.target.closest&&e.target.closest('#ctv')){e.stopImmediatePropagation();e.preventDefault();long=0}},true)}
 /* все внешние ссылки (новости, TradingView, CoinGecko) открываются в своём приложении или браузере */
