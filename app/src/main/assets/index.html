@@ -3,6 +3,76 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CryptoBallAnalyze</title>
 <script>
+/* ===== ЖУРНАЛ ОШИБОК =====
+   Ставится самым первым, чтобы поймать всё: ошибки скрипта, необработанные промисы, console.error,
+   сбои сети (fetch, WebSocket), ошибки от Android/ПК. Хранится в памяти телефона (localStorage, до 300 записей).
+   Одинаковые ошибки не дублируются, а считаются (×N). Смотреть: ⚙ Настройки → Журнал ошибок. */
+(function(){
+  var KEY='cbErrLog',MAX=300,L=[],busy=false,saveT=0,subs=[];
+  try{L=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(L))L=[]}catch(e){L=[]}
+  function save(){saveT=0;try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){try{L=L.slice(-100);localStorage.setItem(KEY,JSON.stringify(L))}catch(_){}}}
+  function sched(now){if(now){clearTimeout(saveT);save();return}if(!saveT)saveT=setTimeout(save,800)}
+  function plat(){return window.Android?(/Windows|Electron/.test(navigator.userAgent)?'ПК':'Android'):'Браузер'}
+  function str(x){try{if(x==null)return String(x);if(x instanceof Error)return (x.name&&x.name!=='Error'?x.name+': ':'')+(x.message||String(x));if(typeof x==='object'){var s=JSON.stringify(x);return s&&s.length>300?s.slice(0,300)+'…':s}return String(x)}catch(e){return '[объект]'}}
+  /* k: js — ошибка приложения, net — сеть, app — ошибка, о которой приложение сообщило само, native — Android/ПК */
+  function add(k,m,s,ctx){
+    if(busy)return;busy=true;
+    try{
+      m=String(m==null?'':m).slice(0,500);s=s?String(s).slice(0,2000):'';
+      var where='';try{where=ctx||(window.cbErrCtx?String(window.cbErrCtx()):'')}catch(e){}
+      var now=Date.now(),key=k+'|'+m+'|'+(s.split('\n')[0]||''),i,e=null;
+      for(i=L.length-1;i>=0&&i>=L.length-80;i--)if(L[i].key===key){e=L[i];break}
+      if(e){e.n++;e.l=now;if(where)e.w=where;if(i!==L.length-1){L.splice(i,1);L.push(e)}}
+      else{e={key:key,k:k,m:m,s:s,w:where,t:now,l:now,n:1,p:plat()};L.push(e);if(L.length>MAX)L.splice(0,L.length-MAX)}
+      sched(k==='js'||k==='native');
+      for(var j=0;j<subs.length;j++)try{subs[j](e)}catch(_){}
+    }catch(_){}
+    busy=false;
+  }
+  window.cbErr={
+    add:add,
+    list:function(){return L},
+    clear:function(){L=[];sched(true);for(var j=0;j<subs.length;j++)try{subs[j](null)}catch(_){}},
+    on:function(f){subs.push(f)},
+    net:function(){try{return localStorage.getItem('cbErrNet')!=='0'}catch(e){return true}},
+    str:str
+  };
+  /* для Android/ПК: window.cbLogErr('текст','подробности') */
+  var short=function(u){u=String(u||'');return u.length>160?u.slice(0,160)+'…':u};
+  window.cbLogErr=function(m,s){add('native',m,s)};
+  window.addEventListener('error',function(ev){
+    var t=ev.target;
+    if(t&&t!==window&&t.tagName){if(t.tagName!=='IMG'&&cbErr.net())add('net','Не загрузился файл: '+short(t.src||t.href));return}
+    var er=ev.error,src=(ev.filename?String(ev.filename).split('/').pop():'')+(ev.lineno?':'+ev.lineno+':'+ev.colno:'');
+    add('js',ev.message||str(er),(er&&er.stack?er.stack:'')+(src?'\nстрока '+src:''));
+  },true);
+  window.addEventListener('unhandledrejection',function(ev){var r=ev.reason;add('js','Необработанная ошибка (Promise): '+str(r),r&&r.stack||'')});
+  var ce=console.error;console.error=function(){try{add('js','console.error: '+[].map.call(arguments,str).join(' '),(new Error()).stack||'')}catch(e){}return ce.apply(console,arguments)};
+  /* сеть: ошибки fetch и HTTP 4xx/5xx (кроме отмены по таймауту — это нормальный переход на запасной сервер) */
+  if(window.fetch){var F=window.fetch;window.fetch=function(u,o){
+    var url=short(u&&u.url||u);
+    return F.apply(this,arguments).then(function(r){if(r&&r.status>=400&&cbErr.net())add('net','HTTP '+r.status+' — '+url);return r},
+      function(e){if(cbErr.net()&&!(e&&e.name==='AbortError'))add('net',str(e)+' — '+url);throw e});
+  }}
+  if(window.WebSocket){var W=window.WebSocket,WS=function(u,p){var s=p===undefined?new W(u):new W(u,p);try{s.addEventListener('error',function(){if(cbErr.net())add('net','WebSocket: ошибка соединения — '+short(u))})}catch(e){}return s};
+    WS.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(n){WS[n]=W[n]});window.WebSocket=WS}
+  addEventListener('pagehide',function(){sched(true)});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)sched(true)});
+  /* если основной скрипт не запустился (пустой экран) — показываем ошибки прямо на экране */
+  addEventListener('load',function(){setTimeout(function(){
+    if(window.cbBack)return;
+    var last=L.filter(function(x){return x.k==='js'}).slice(-5).reverse();
+    var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:999;background:#0b0e14;color:#e6e9f0;padding:20px;overflow:auto;font:14px system-ui';
+    d.innerHTML='<b style="color:#f6465d;font-size:18px">Приложение не запустилось</b><p style="color:#8a93a8">Ошибки из журнала (скопируйте и отправьте разработчику):</p>';
+    var pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;font:12px monospace;background:#171c27;padding:10px;border-radius:8px';
+    pre.textContent=last.length?last.map(function(x){return new Date(x.l).toLocaleString('ru-RU')+'\n'+x.m+'\n'+x.s}).join('\n\n'):'Ошибок не записано';
+    var b=document.createElement('button');b.textContent='📋 Копировать';b.style.cssText='margin-top:10px;padding:10px 16px;border-radius:10px;border:0;background:#3b82f6;color:#fff;font-size:15px';
+    b.onclick=function(){try{navigator.clipboard.writeText(pre.textContent);b.textContent='✅ Скопировано'}catch(e){}};
+    d.appendChild(pre);d.appendChild(b);document.body.appendChild(d);
+  },4000)});
+})();
+</script>
+<script>
 (function(){var u=['https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js','https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js','https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js'];
 function inl(code){try{var t=document.createElement('script');t.textContent=code;document.head.appendChild(t)}catch(e){}return !!window.LightweightCharts}
 var LK='lwc413',c0=null;try{c0=localStorage.getItem(LK)}catch(e){}
@@ -171,7 +241,7 @@ body.th2,body.th2 #bub,body.th2 .ov{--bg:#000;background:#000}
 #bbar #bedit,#bbar #badd{color:#d6dae3}
 .ov{display:none;position:absolute;z-index:20;background:#101319;overflow:auto;color:#e6e9f0}
 #cpanel{top:48px;left:6px;right:6px;border:1px solid #2a3248;border-radius:12px;padding:12px;max-height:calc(100% - 120px);z-index:25}
-#spanel,#coin,#lst,#news{inset:0;z-index:30;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#spanel,#coin,#lst,#news,#elog{inset:0;z-index:30;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 #menu{top:48px;left:60px;width:min(320px,90%);max-height:calc(100vh - 70px);overflow-y:auto;border:1px solid #2a3248;border-radius:10px;padding:6px 0;z-index:26}
 .mh{padding:8px 14px;color:#8b93a7;font-size:13px}
 .exseg{display:flex;gap:6px;padding:0 6px 4px}.exseg .mi{flex:1;margin:0;text-align:center;border:1px solid #2a3248;font-size:15px;padding:9px 6px}.exseg .mi.on{border-color:#3b9cff}
@@ -202,6 +272,8 @@ body.th2,body.th2 #bub,body.th2 .ov{--bg:#000;background:#000}
 .conv input{background:transparent;border:0;text-align:right;width:100%;font-size:18px;padding:4px}
 .drow{display:flex;justify-content:space-between;gap:10px;padding:16px 2px;border-bottom:1px solid #1c2230}.drow span{color:#8b93a7}.drow a{color:#3b9cff}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0}.row input,.row select{max-width:62%}
+#elog{z-index:31}#bset{position:relative}#bset.err::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#f6465d;box-shadow:0 0 0 2px #0a0d13}
+.elh{color:#8a93a8;font-size:13px;line-height:1.45;margin:2px 0 10px}.elr{background:#171c27;border:1px solid #232a39;border-radius:10px;padding:9px 11px;margin:0 0 8px}.elt{display:flex;align-items:center;gap:8px;font-size:12px;color:#8a93a8}.elt i{font-style:normal;font-weight:700;padding:2px 7px;border-radius:6px;font-size:11.5px}.elt b{margin-left:auto;color:#e8ebf1}.elm{margin-top:5px;font-size:14px;color:#e8ebf1;word-break:break-word}.elw{margin-top:4px;font-size:12px;color:#8a93a8;word-break:break-word}.elr pre{white-space:pre-wrap;word-break:break-all;font:11px/1.4 monospace;color:#aab2c5;background:#10141c;border-radius:6px;padding:7px;margin:6px 0 0;max-height:260px;overflow:auto;user-select:text}
 #spanel textarea{width:100%;background:#181c25;color:#d6dae3;border:1px solid #2a3248;border-radius:8px;padding:8px;font:12px monospace}
 #lst .sr{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #1c2230;padding-top:calc(10px + env(safe-area-inset-top,0px));position:sticky;top:0;background:#101319}
 #lst .sr input{flex:1;font-size:17px}.lr{display:flex;justify-content:space-between;padding:13px 14px;border-bottom:1px solid #181c25;font-size:16px}
@@ -294,7 +366,7 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
   </div>
   <div id="bmid"><div id="bw"><canvas id="bc"></canvas><div id="hint"></div><button id="blopen">«</button></div><aside id="blist"></aside></div><div id="toast"></div>
   <div id="bbar"></div>
-  <div id="menu" class="ov"></div><div id="cpanel" class="ov"></div><div id="spanel" class="ov"></div><div id="lst" class="ov"></div><div id="coin" class="ov"></div><div id="news" class="ov"></div>
+  <div id="menu" class="ov"></div><div id="cpanel" class="ov"></div><div id="spanel" class="ov"></div><div id="elog" class="ov"></div><div id="lst" class="ov"></div><div id="coin" class="ov"></div><div id="news" class="ov"></div>
 </div>
 <div id="cv">
   <div id="bar">
@@ -419,8 +491,8 @@ async function bj(path){
 let fRestBad=0,nHost=null,fProbing=false;
 /* запрос через само приложение (Android): без ограничений браузера, пробует несколько адресов Binance */
 const NR=new Map();let nrN=0;
-window.__nr=(id,code,txt)=>{const p=NR.get(id);if(!p)return;NR.delete(id);clearTimeout(p.t);code>=200&&code<300?p.ok(txt):p.no(new Error('http '+code))};
-const nget=(url,ms)=>new Promise((ok,no)=>{const id=++nrN;NR.set(id,{ok,no,t:setTimeout(()=>{NR.delete(id);no(new Error('timeout'))},ms*2+500)});try{Android.get(id,url,ms)}catch(e){NR.delete(id);no(e)}});
+window.__nr=(id,code,txt)=>{const p=NR.get(id);if(!p)return;NR.delete(id);clearTimeout(p.t);if(!(code>=200&&code<300)&&window.cbErr&&cbErr.net())cbErr.add('net',(code?'HTTP '+code:'Нет ответа')+' (через приложение) — '+String(p.u||'').slice(0,160),code?'':String(txt||'').slice(0,300));code>=200&&code<300?p.ok(txt):p.no(new Error('http '+code))};
+const nget=(url,ms)=>new Promise((ok,no)=>{const id=++nrN;NR.set(id,{ok,no,u:url,t:setTimeout(()=>{NR.delete(id);no(new Error('timeout'))},ms*2+500)});try{Android.get(id,url,ms)}catch(e){NR.delete(id);no(e)}});
 const HFN=HF.concat(['https://fapi3.binance.com','https://www.binance.com']);
 async function nativeF(path){
   if(!(window.Android&&Android.get))throw new Error('no native');
@@ -658,7 +730,7 @@ setInterval(()=>{if(knDirty)saveKN()},20000);document.addEventListener('visibili
   /* вернулись в приложение — сразу освежаем данные периодов */
   if(!document.hidden){const t=Date.now();coins.forEach(c=>{const h=c.hs;if(h&&h.length&&t-h[h.length-1][0]>40000){c.hs=[];c.hs0=0;c.bt=0;if(PMS[c.bp])c.bp=''}});baseRun=null;baseTok++;visT=0;setTimeout(ensureBase,300)}});
 const isNew=c=>c.nw&&Date.now()-c.nw<NEWMS;
-function toast(msg,sym){const t=$('#toast');t.textContent=msg;t.dataset.s=sym||'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>{t.style.display='none'},8000)}
+function toast(msg,sym){if(window.cbErr&&/не удал|ошибк|нет связи|нет интернета|недоступ|не загруз|не работа/i.test(msg))cbErr.add('app',msg);const t=$('#toast');t.textContent=msg;t.dataset.s=sym||'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>{t.style.display='none'},8000)}
 $('#toast').onclick=e=>{const t=e.currentTarget,s=t.dataset.s;t.style.display='none';if(s==='__upd'){if(window.Android)Android.reload();return}if(s&&coins.has(s))openCoin(s)};
 function addNew(s,mk,ts){
   NWL[mk][s]=ts;saveKN();
@@ -1616,6 +1688,7 @@ function renderSet(){
    +'<div class="row"><span>Цвета</span><select id="scol">'+Object.keys(SCH).map(k=>'<option value="'+k+'"'+(AS.colors===k?' selected':'')+'>'+SCH[k].n+'</option>').join('')+'</select></div>'
    +'<div class="row"><span>Тема</span><span><button class="chip'+(AS.theme===1?' on':'')+'" data-th="1">Тёмная</button> <button class="chip'+(AS.theme===2?' on':'')+'" data-th="2">Чёрная</button></span></div>'
    +'<div class="h3">Обновление приложения</div><div class="row"><span id="updst">'+(window.Android?(updReady?'Обновление скачано — нажмите «Применить»':'Приложение само проверяет обновления при запуске'):'Доступно в приложении на телефоне')+'</span><span><button id="updchk">🔄 Проверить</button> <button id="updgo" style="'+(updReady?'':'display:none')+'">⬆ Применить</button></span></div>'
+   +'<div class="h3">Журнал ошибок</div><div class="row"><span id="elsum">'+elSum()+'</span><button id="elopen">📋 Открыть</button></div>'
    +'<div class="h3">Монеты Binance</div><div class="row"><span>Загрузить свежий список монет спота и фьючерсов — новые сразу появятся в пузырях</span><button id="rfc">🔄 Обновить монеты</button></div><div class="row" style="flex-direction:column;align-items:flex-start;gap:6px"><span>Автообновление списка монет</span><span style="display:flex;gap:6px;flex-wrap:wrap">'+[[0,'Выкл'],[15,'15 мин'],[30,'30 мин'],[60,'1 ч'],[240,'4 ч']].map(([v,l])=>'<button class="chip'+((AS.rfa==null?30:AS.rfa)===v?' on':'')+'" data-rfa="'+v+'">'+l+'</button>').join(' ')+'</span></div><div class="row"><small id="rfst" style="color:#8b93a7">'+(LS.get('cbRf',0)?'Последнее обновление: '+new Date(LS.get('cbRf',0)).toLocaleString('ru-RU'):'Ещё не обновлялось')+' · всего монет сейчас: '+coins.size+'. Чтобы видеть все, выберите «Монет: Все» в настройках пузырей (✎).</small></div>'
    +'<div class="h3">Новости</div><div class="row"><span>Подсветка монет (КУПИТЬ / ПРОДАТЬ)</span><span><button class="chip'+(AS.news!==0?' on':'')+'" data-nw="1">Вкл</button> <button class="chip'+(AS.news===0?' on':'')+'" data-nw="0">Выкл</button></span></div>'
    +'<div class="row"><span>Всплывающие срочные новости</span><span><button class="chip'+(AS.ntoast!==0?' on':'')+'" data-nt="1">Вкл</button> <button class="chip'+(AS.ntoast===0?' on':'')+'" data-nt="0">Выкл</button></span></div>'
@@ -1631,6 +1704,7 @@ $('#spanel').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='sx')$('#spanel').style.display='none';
   else if(b.dataset.th){AS.theme=+b.dataset.th;applyCfg(true);renderSet()}
+  else if(b.id==='elopen'){openElog()}
   else if(b.id==='rfc'){refreshCoins(b)}
   else if(b.dataset.rfa!=null){AS.rfa=+b.dataset.rfa;saveAll();b.parentNode.querySelectorAll('[data-rfa]').forEach(x=>x.classList.toggle('on',x===b));toast(AS.rfa?'Монеты будут обновляться каждые '+b.textContent:'Автообновление монет выключено');rfAuto()}
   else if(b.id==='updchk'){if(window.Android){$('#updst').textContent='Проверяю…';Android.check()}else toast('Проверка обновлений работает в приложении на телефоне')}
@@ -1754,21 +1828,63 @@ window.cbBack=()=>{
       if(cbVis($('#dbar'))){$('#drb').click();return 1}
       $('#back').click();return 1}
     /* окна поверх пузырей — сначала самые верхние (настройки, новости, поиск, карточка монеты) */
+    if(cbVis($('#elog'))){$('#elog').style.display='none';const s=$('#elsum');if(s)s.textContent=elSum();return 1}
     for(const id of ['#spanel','#news','#lst']){const e=$(id);if(cbVis(e)){e.style.display='none';return 1}}
     if(cbVis($('#coin'))){closeCoin();return 1}
     for(const id of ['#cpanel','#menu']){const e=$(id);if(cbVis(e)){e.style.display='none';return 1}}
     if(blOpen){blOpen=false;applyBL();return 1}
     if(!cbVis($('#bub'))){$('#bub').style.display='flex';return 1}
     return 0;
-  }catch(e){try{cbHideAll()}catch(_){}return 1}
+  }catch(e){try{cbErr.add('js','Ошибка кнопки «Назад»: '+cbErr.str(e),e&&e.stack)}catch(_){}try{cbHideAll()}catch(_){}return 1}
 };
 /* аварийный вариант: спрятать все всплывающие окна и вернуться к пузырям */
 window.cbHideAll=()=>{
-  ['#spanel','#news','#lst','#cpanel','#menu','#toast'].forEach(id=>{const e=$(id);if(e)e.style.display='none'});
+  ['#elog','#spanel','#news','#lst','#cpanel','#menu','#toast'].forEach(id=>{const e=$(id);if(e)e.style.display='none'});
   try{if(CC)closeCoin()}catch(_){}
   if(cbVis($('#cv'))){try{$('#back').click()}catch(_){$('#cv').style.display='none'}}
   $('#bub').style.display='flex';
 };
+/* ===== ЖУРНАЛ ОШИБОК: экран просмотра (сбор — в самом начале страницы, window.cbErr) ===== */
+var ELF='all',elOpenD={},elClr=0,elRT=0;
+const ELK={js:['Ошибка','#f6465d'],app:['Сбой','#f0b90b'],native:['Система','#c084fc'],net:['Сеть','#5b9cf6']};
+/* что было открыто в момент ошибки — записывается рядом с ошибкой */
+window.cbErrCtx=()=>{const p=[];try{
+  p.push(EXN()+' '+(AS.mkt==='fut'?'фьючерсы':'спот'));
+  if(cbVis($('#cv'))&&cur)p.push('график '+cur+' '+S.tf+(CM==='fut'?' фьючерсы':''));
+  else if(cbVis($('#coin'))&&typeof CC!=='undefined'&&CC)p.push('карточка '+CC.s);
+  else if(blOpen)p.push('список монет');else p.push('пузыри');
+}catch(e){}return p.join(' · ')};
+const elBad=()=>window.cbErr?cbErr.list().filter(x=>x.k!=='net'):[];
+function elBadge(){const s=LS.get('cbErrSeen',0),n=elBad().filter(x=>x.l>s).length;$('#bset').classList.toggle('err',n>0);$('#bset').title=n?'Новых ошибок: '+n:''}
+function elSum(){if(!window.cbErr)return 'Журнал недоступен';const L=cbErr.list(),b=elBad().length;return L.length?'Ошибок: '+b+' · сети: '+(L.length-b):'Ошибок не было 👍'}
+const elT=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function elRows(){const L=window.cbErr?cbErr.list().slice().reverse():[];return ELF==='all'?L:ELF==='net'?L.filter(x=>x.k==='net'):L.filter(x=>x.k!=='net')}
+function elText(){return 'CryptoBallAnalyze — журнал ошибок ('+new Date().toLocaleString('ru-RU')+')\n\n'+elRows().map(x=>'['+(ELK[x.k]||[x.k])[0]+'] '+elT(x.l)+(x.n>1?' ×'+x.n+' (первая '+elT(x.t)+')':'')+' · '+(x.p||'')+'\n'+x.m+(x.w?'\nГде: '+x.w:'')+(x.s?'\n'+x.s:'')).join('\n\n')}
+function renderElog(){
+  const el=$('#elog');if(!el)return;const R=elRows(),net=window.cbErr?cbErr.net():true;
+  el.innerHTML='<div class="ccH"><button id="elx">←</button><b style="flex:1">Журнал ошибок</b><small style="color:#8a93a8">'+elSum()+'</small></div><div class="pad">'
+   +'<div class="chips" style="margin-top:0">'+[['all','Все'],['bad','Ошибки'],['net','Сеть']].map(([k,l])=>'<button class="chip'+(ELF===k?' on':'')+'" data-elf="'+k+'">'+l+'</button>').join('')+'</div>'
+   +'<div class="row" style="padding-top:0"><span>Записывать ошибки сети</span><span><button class="chip'+(net?' on':'')+'" data-eln="1">Вкл</button> <button class="chip'+(!net?' on':'')+'" data-eln="0">Выкл</button></span></div>'
+   +'<div class="row" style="padding-top:0;gap:8px"><button id="elcp" style="flex:1">📋 Копировать</button><button id="elcl" style="flex:1">'+(elClr?'Точно очистить?':'🗑 Очистить')+'</button></div>'
+   +'<div class="elh">Здесь записываются все ошибки приложения. Если что-то работает не так — нажмите «Копировать» и отправьте текст разработчику. Нажмите на запись, чтобы увидеть подробности.</div>'
+   +(R.length?R.slice(0,200).map(x=>{const id=x.key+'|'+x.t,o=elOpenD[id],K=ELK[x.k]||[x.k,'#8a93a8'];
+     return '<div class="elr" data-id="'+esc(id)+'"><div class="elt"><i style="background:'+K[1]+'22;color:'+K[1]+'">'+K[0]+'</i><span>'+elT(x.l)+'</span>'+(x.n>1?'<b>×'+x.n+'</b>':'')+'</div><div class="elm">'+esc(x.m)+'</div>'+(x.w?'<div class="elw">'+esc(x.w)+'</div>':'')
+       +(o?'<div class="elw">Впервые: '+elT(x.t)+' · '+esc(x.p||'')+'</div>'+(x.s?'<pre>'+esc(x.s)+'</pre>':''):'')+'</div>'}).join('')
+     :'<div class="elh" style="text-align:center;padding:30px 0">'+(ELF==='all'?'Ошибок пока нет 👍':'В этом разделе пусто')+'</div>')
+   +'</div>';
+}
+function openElog(){ELF='all';elClr=0;LS.set('cbErrSeen',Date.now());elBadge();renderElog();$('#elog').style.display='block';$('#elog').scrollTop=0}
+$('#elog').onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b){const r=e.target.closest('.elr');if(r){elOpenD[r.dataset.id]=!elOpenD[r.dataset.id];renderElog()}return}
+  if(b.id==='elx'){$('#elog').style.display='none';const s=$('#elsum');if(s)s.textContent=elSum()}
+  else if(b.dataset.elf){ELF=b.dataset.elf;elClr=0;renderElog()}
+  else if(b.dataset.eln){try{localStorage.setItem('cbErrNet',b.dataset.eln)}catch(x){}renderElog()}
+  else if(b.id==='elcp'){const t=elText();let ok=false;try{navigator.clipboard.writeText(t).then(()=>toast('📋 Журнал скопирован'),()=>toast('Не получилось скопировать — выделите текст в подробностях вручную'));ok=true}catch(x){}if(!ok)toast('Копирование недоступно')}
+  else if(b.id==='elcl'){if(!elClr){elClr=1;renderElog();setTimeout(()=>{if(elClr){elClr=0;if(cbVis($('#elog')))renderElog()}},4000)}else{elClr=0;elOpenD={};cbErr.clear();renderElog();elBadge()}}
+};
+if(window.cbErr)cbErr.on(()=>{elBadge();if(cbVis($('#elog'))&&!elRT)elRT=setTimeout(()=>{elRT=0;if(cbVis($('#elog')))renderElog()},1000)});
+elBadge();
 /* ---------- CHART + WALLS ---------- */
 let szT=0,statT=null,stats={},candles=[],pollT=null,lastDepth=0,dbgT=0,prec=2,midP=0,vol,lastC,chart,series,cur=null,gen=0,sock=null,bids=new Map(),asks=new Map(),synced=false,list=[],lastCalc=0,prof=[],bookLo=0,bookHi=0,lastSide=0,lastScr=0,sideInit=false,CM='spot',sock2=null;
 const seen=new Map();let fading=[];

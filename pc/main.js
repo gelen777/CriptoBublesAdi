@@ -19,8 +19,18 @@ async function checkUpdate(manual) {
     const curTxt = fs.readFileSync(pageFile(), 'utf8');
     if (ok && txt !== curTxt) { fs.writeFileSync(cacheFile, txt); js('window.cbUpd&&cbUpd(1)'); }
     else if (manual) js('window.cbUpd&&cbUpd(0)');
-  } catch (e) { if (manual) js('window.cbUpd&&cbUpd(-1)'); }
+  } catch (e) { if (manual) { js('window.cbUpd&&cbUpd(-1)'); logErr('Проверка обновления не удалась', String(e)); } }
 }
+
+/* журнал ошибок: ошибки ПК-оболочки передаются в интерфейс (window.cbLogErr); если окна ещё нет — после загрузки */
+const pend = [];
+function logErr(m, s) { pend.push([String(m), String(s || '')]); flushErr(); }
+function flushErr() {
+  if (!win || win.isDestroyed() || win.webContents.isLoading()) return;
+  while (pend.length) { const [m, s] = pend.shift(); js('window.cbLogErr&&cbLogErr(' + JSON.stringify(m) + ',' + JSON.stringify(s) + ')'); }
+}
+process.on('uncaughtException', e => logErr('Ошибка программы (ПК): ' + e, e && e.stack));
+process.on('unhandledRejection', e => logErr('Ошибка программы (ПК, Promise): ' + e, e && e.stack));
 
 function loadState() { try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (e) { return {}; } }
 function saveState() {
@@ -47,7 +57,8 @@ function createWindow() {
     else if (i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
     else if (i.key === 'F12') { win.webContents.toggleDevTools(); e.preventDefault(); }
   });
-  win.webContents.on('render-process-gone', () => { setTimeout(() => { if (win && !win.isDestroyed()) win.loadFile(pageFile()); }, 500); });
+  win.webContents.on('did-finish-load', flushErr);
+  win.webContents.on('render-process-gone', (e, d) => { logErr('Движок страницы упал — интерфейс перезапущен', d ? 'причина: ' + d.reason + ', код ' + d.exitCode : ''); setTimeout(() => { if (win && !win.isDestroyed()) win.loadFile(pageFile()); }, 500); });
   win.on('close', saveState);
   win.webContents.once('did-finish-load', () => setTimeout(() => checkUpdate(false), 3000));
 }
