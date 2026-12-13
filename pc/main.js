@@ -1,6 +1,6 @@
 // Крипто Бабл Ади для Windows: та же страница index.html, что и на телефоне, в окне Electron.
 // Обновления интерфейса — как на телефоне: при запуске скачивается свежий index.html с GitHub.
-const { app, BrowserWindow, ipcMain, shell, Menu, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, net, clipboard, dialog } = require('electron');
 const path = require('path'), fs = require('fs');
 const UPD = 'https://raw.githubusercontent.com/gelen777/CriptoBublesAdi/main/app/src/main/assets/index.html';
 let win, cacheFile, stateFile;
@@ -83,6 +83,16 @@ ipcMain.on('npost', async (e, id, url, body, ms) => {
 });
 ipcMain.on('reload', () => { if (win) win.loadFile(pageFile()); });
 ipcMain.on('check', () => checkUpdate(true));
+ipcMain.on('copy', (e, t) => { try { clipboard.writeText(String(t)); } catch (err) {} });
+// журнал ошибок файлом: окно «Сохранить как» (по умолчанию «Загрузки»), потом показываем файл в папке
+ipcMain.on('savefile', async (e, n, t) => {
+  try {
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('downloads'), String(n)), filters: [{ name: 'Текст', extensions: ['txt'] }] });
+    if (r.canceled || !r.filePath) return;
+    fs.writeFileSync(r.filePath, String(t), 'utf8'); shell.showItemInFolder(r.filePath);
+    js('window.toast&&toast(' + JSON.stringify('💾 Сохранено: ' + r.filePath) + ')');
+  } catch (err) { logErr('Не удалось сохранить файл журнала', String(err)); }
+});
 ipcMain.on('open', (e, url) => { if (/^https?:/.test(url)) shell.openExternal(url); });
 
 // папка настроек остаётся прежней, чтобы после переименования не потерялись избранное, рисунки и настройки

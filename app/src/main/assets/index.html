@@ -273,7 +273,7 @@ body.th2,body.th2 #bub,body.th2 .ov{--bg:#000;background:#000}
 .drow{display:flex;justify-content:space-between;gap:10px;padding:16px 2px;border-bottom:1px solid #1c2230}.drow span{color:#8b93a7}.drow a{color:#3b9cff}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0}.row input,.row select{max-width:62%}
 #elog{z-index:31}#bset{position:relative}#bset.err::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#f6465d;box-shadow:0 0 0 2px #0a0d13}
-.elh{color:#8a93a8;font-size:13px;line-height:1.45;margin:2px 0 10px}.elr{background:#171c27;border:1px solid #232a39;border-radius:10px;padding:9px 11px;margin:0 0 8px}.elt{display:flex;align-items:center;gap:8px;font-size:12px;color:#8a93a8}.elt i{font-style:normal;font-weight:700;padding:2px 7px;border-radius:6px;font-size:11.5px}.elt b{margin-left:auto;color:#e8ebf1}.elm{margin-top:5px;font-size:14px;color:#e8ebf1;word-break:break-word}.elw{margin-top:4px;font-size:12px;color:#8a93a8;word-break:break-word}.elr pre{white-space:pre-wrap;word-break:break-all;font:11px/1.4 monospace;color:#aab2c5;background:#10141c;border-radius:6px;padding:7px;margin:6px 0 0;max-height:260px;overflow:auto;user-select:text}
+.elh{color:#8a93a8;font-size:13px;line-height:1.45;margin:2px 0 10px}.elr{background:#171c27;border:1px solid #232a39;border-radius:10px;padding:9px 11px;margin:0 0 8px}.elt{display:flex;align-items:center;gap:8px;font-size:12px;color:#8a93a8}.elt i{font-style:normal;font-weight:700;padding:2px 7px;border-radius:6px;font-size:11.5px}.elt b{margin-left:auto;color:#e8ebf1}.elm{margin-top:5px;font-size:14px;color:#e8ebf1;word-break:break-word}.elw{margin-top:4px;font-size:12px;color:#8a93a8;word-break:break-word}.ela{display:flex;gap:8px;margin-top:8px}.ela button{flex:1;font-size:13.5px;padding:9px 6px}.elr pre{white-space:pre-wrap;word-break:break-all;font:11px/1.4 monospace;color:#aab2c5;background:#10141c;border-radius:6px;padding:7px;margin:6px 0 0;max-height:260px;overflow:auto;user-select:text}
 #spanel textarea{width:100%;background:#181c25;color:#d6dae3;border:1px solid #2a3248;border-radius:8px;padding:8px;font:12px monospace}
 #lst .sr{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #1c2230;padding-top:calc(10px + env(safe-area-inset-top,0px));position:sticky;top:0;background:#101319}
 #lst .sr input{flex:1;font-size:17px}.lr{display:flex;justify-content:space-between;padding:13px 14px;border-bottom:1px solid #181c25;font-size:16px}
@@ -1859,17 +1859,32 @@ function elBadge(){const s=LS.get('cbErrSeen',0),n=elBad().filter(x=>x.l>s).leng
 function elSum(){if(!window.cbErr)return 'Журнал недоступен';const L=cbErr.list(),b=elBad().length;return L.length?'Ошибок: '+b+' · сети: '+(L.length-b):'Ошибок не было 👍'}
 const elT=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 function elRows(){const L=window.cbErr?cbErr.list().slice().reverse():[];return ELF==='all'?L:ELF==='net'?L.filter(x=>x.k==='net'):L.filter(x=>x.k!=='net')}
-function elText(){return 'CryptoBallAnalyze — журнал ошибок ('+new Date().toLocaleString('ru-RU')+')\n\n'+elRows().map(x=>'['+(ELK[x.k]||[x.k])[0]+'] '+elT(x.l)+(x.n>1?' ×'+x.n+' (первая '+elT(x.t)+')':'')+' · '+(x.p||'')+'\n'+x.m+(x.w?'\nГде: '+x.w:'')+(x.s?'\n'+x.s:'')).join('\n\n')}
+const elOne=x=>'['+(ELK[x.k]||[x.k])[0]+'] '+elT(x.l)+(x.n>1?' ×'+x.n+' (первая '+elT(x.t)+')':'')+' · '+(x.p||'')+'\n'+x.m+(x.w?'\nГде: '+x.w:'')+(x.s?'\n'+x.s:'');
+function elText(R){R=R||elRows();return 'CryptoBallAnalyze — журнал ошибок ('+new Date().toLocaleString('ru-RU')+', '+navigator.userAgent+')\n\n'+R.map(elOne).join('\n\n')}
+/* копирование: сначала через приложение (надёжно на Android), потом через браузер */
+function elCopy(t){
+  const done=()=>toast('📋 Скопировано — вставьте в чат');
+  try{if(window.Android&&typeof Android.copy==='function'){Android.copy(t);done();return}}catch(e){}
+  const old=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Скопировать не получилось — сохраните файлом')}catch(e){toast('Скопировать не получилось — сохраните файлом')}};
+  try{navigator.clipboard.writeText(t).then(done,old)}catch(e){old()}
+}
+/* файл .txt: Android — в «Загрузки» и сразу окно «Поделиться» (можно выбрать Claude), ПК — окно сохранения */
+function elFile(t){
+  const d=new Date(),z=v=>String(v).padStart(2,'0'),n='CryptoBallAnalyze-errors-'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+'-'+z(d.getMinutes())+'.txt';
+  try{if(window.Android&&typeof Android.shareFile==='function'){Android.shareFile(n,t);return}}catch(e){}
+  if(window.Android){elCopy(t);toast('Чтобы сохранять файлом, установите новый APK. Пока журнал скопирован — вставьте в чат');return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=n;document.body.appendChild(a);a.click();a.remove();toast('💾 Файл сохранён: '+n)}catch(e){elCopy(t)}
+}
 function renderElog(){
   const el=$('#elog');if(!el)return;const R=elRows(),net=window.cbErr?cbErr.net():true;
   el.innerHTML='<div class="ccH"><button id="elx">←</button><b style="flex:1">Журнал ошибок</b><small style="color:#8a93a8">'+elSum()+'</small></div><div class="pad">'
    +'<div class="chips" style="margin-top:0">'+[['all','Все'],['bad','Ошибки'],['net','Сеть']].map(([k,l])=>'<button class="chip'+(ELF===k?' on':'')+'" data-elf="'+k+'">'+l+'</button>').join('')+'</div>'
    +'<div class="row" style="padding-top:0"><span>Записывать ошибки сети</span><span><button class="chip'+(net?' on':'')+'" data-eln="1">Вкл</button> <button class="chip'+(!net?' on':'')+'" data-eln="0">Выкл</button></span></div>'
-   +'<div class="row" style="padding-top:0;gap:8px"><button id="elcp" style="flex:1">📋 Копировать</button><button id="elcl" style="flex:1">'+(elClr?'Точно очистить?':'🗑 Очистить')+'</button></div>'
-   +'<div class="elh">Здесь записываются все ошибки приложения. Если что-то работает не так — нажмите «Копировать» и отправьте текст разработчику. Нажмите на запись, чтобы увидеть подробности.</div>'
+   +'<div class="row" style="padding-top:0;gap:8px"><button id="elcp" style="flex:1">📋 Копировать всё</button><button id="elsv" style="flex:1">💾 Файлом</button><button id="elcl" style="flex:1">'+(elClr?'Точно очистить?':'🗑 Очистить')+'</button></div>'
+   +'<div class="elh">Здесь записываются все ошибки приложения. Если что-то работает не так — нажмите «Копировать всё» и вставьте в чат, или «Файлом» — сохранит .txt и откроет «Поделиться» (выберите Claude). Нажмите на запись — подробности и копирование одной ошибки.</div>'
    +(R.length?R.slice(0,200).map(x=>{const id=x.key+'|'+x.t,o=elOpenD[id],K=ELK[x.k]||[x.k,'#8a93a8'];
      return '<div class="elr" data-id="'+esc(id)+'"><div class="elt"><i style="background:'+K[1]+'22;color:'+K[1]+'">'+K[0]+'</i><span>'+elT(x.l)+'</span>'+(x.n>1?'<b>×'+x.n+'</b>':'')+'</div><div class="elm">'+esc(x.m)+'</div>'+(x.w?'<div class="elw">'+esc(x.w)+'</div>':'')
-       +(o?'<div class="elw">Впервые: '+elT(x.t)+' · '+esc(x.p||'')+'</div>'+(x.s?'<pre>'+esc(x.s)+'</pre>':''):'')+'</div>'}).join('')
+       +(o?'<div class="elw">Впервые: '+elT(x.t)+' · '+esc(x.p||'')+'</div>'+(x.s?'<pre>'+esc(x.s)+'</pre>':'')+'<div class="ela"><button data-elc="'+esc(id)+'">📋 Копировать ошибку</button><button data-elsv="'+esc(id)+'">💾 Файлом</button></div>':'<div class="elw" style="color:#5b6378">нажмите — подробнее и копировать</div>')+'</div>'}).join('')
      :'<div class="elh" style="text-align:center;padding:30px 0">'+(ELF==='all'?'Ошибок пока нет 👍':'В этом разделе пусто')+'</div>')
    +'</div>';
 }
@@ -1880,7 +1895,9 @@ $('#elog').onclick=e=>{
   if(b.id==='elx'){$('#elog').style.display='none';const s=$('#elsum');if(s)s.textContent=elSum()}
   else if(b.dataset.elf){ELF=b.dataset.elf;elClr=0;renderElog()}
   else if(b.dataset.eln){try{localStorage.setItem('cbErrNet',b.dataset.eln)}catch(x){}renderElog()}
-  else if(b.id==='elcp'){const t=elText();let ok=false;try{navigator.clipboard.writeText(t).then(()=>toast('📋 Журнал скопирован'),()=>toast('Не получилось скопировать — выделите текст в подробностях вручную'));ok=true}catch(x){}if(!ok)toast('Копирование недоступно')}
+  else if(b.id==='elcp'){if(!elRows().length)toast('Журнал пуст');else elCopy(elText())}
+  else if(b.id==='elsv'){if(!elRows().length)toast('Журнал пуст');else elFile(elText())}
+  else if(b.dataset.elc||b.dataset.elsv){const id=b.dataset.elc||b.dataset.elsv,x=elRows().find(r=>r.key+'|'+r.t===id);if(x){const t=elText([x]);b.dataset.elc?elCopy(t):elFile(t)}}
   else if(b.id==='elcl'){if(!elClr){elClr=1;renderElog();setTimeout(()=>{if(elClr){elClr=0;if(cbVis($('#elog')))renderElog()}},4000)}else{elClr=0;elOpenD={};cbErr.clear();renderElog();elBadge()}}
 };
 if(window.cbErr)cbErr.on(()=>{elBadge();if(cbVis($('#elog'))&&!elRT)elRT=setTimeout(()=>{elRT=0;if(cbVis($('#elog')))renderElog()},1000)});

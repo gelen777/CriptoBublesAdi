@@ -5,5 +5,7 @@ contextBridge.exposeInMainWorld('Android', {
   post: (id, url, body, ms) => ipcRenderer.send('npost', id, url, body, ms),
   reload: () => ipcRenderer.send('reload'),
   check: () => ipcRenderer.send('check'),
+  copy: (t) => ipcRenderer.send('copy', t),
+  shareFile: (n, t) => ipcRenderer.send('savefile', n, t),
   openApp: (pkg, url, fallback) => ipcRenderer.send('open', fallback || url)
 });

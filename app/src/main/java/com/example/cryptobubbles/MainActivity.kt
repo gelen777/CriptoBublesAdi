@@ -137,6 +137,45 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        /* журнал ошибок: копировать текст в буфер обмена */
+        @JavascriptInterface fun copy(text: String) { runOnUiThread {
+            try {
+                val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Журнал ошибок", text))
+            } catch (e: Exception) {}
+        } }
+        /* журнал ошибок: сохранить .txt (Android 10+ — в «Загрузки») и открыть «Поделиться», чтобы отправить файлом */
+        @JavascriptInterface fun shareFile(name: String, text: String) { runOnUiThread {
+            val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            var saved = false
+            if (android.os.Build.VERSION.SDK_INT >= 29) try {
+                val v = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safe)
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                }
+                contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)?.let { u ->
+                    contentResolver.openOutputStream(u)?.use { it.write(text.toByteArray()) }; saved = true
+                }
+            } catch (e: Exception) {}
+            try {
+                val dir = File(cacheDir, "share"); dir.mkdirs()
+                dir.listFiles()?.forEach { it.delete() }
+                File(dir, safe).writeText(text)
+                val uri = android.net.Uri.parse("content://" + LogProvider.AUTH + "/" + safe)
+                val i = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_SUBJECT, "CryptoBallAnalyze — журнал ошибок")
+                    clipData = android.content.ClipData.newRawUri(safe, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(Intent.createChooser(i, "Отправить журнал ошибок").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                if (saved) Toast.makeText(this@MainActivity, "Сохранено в «Загрузки»: $safe", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, if (saved) "Сохранено в «Загрузки»: $safe" else "Не удалось сохранить файл", Toast.LENGTH_LONG).show()
+            }
+        } }
         @JavascriptInterface fun reload() { runOnUiThread { if (alive) loadApp() } }
         @JavascriptInterface fun check() { checkUpdate(true) }
         /* POST-запрос в обход ограничений браузера (нужен для Hyperliquid — данных о китах) */
