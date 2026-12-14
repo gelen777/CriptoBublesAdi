@@ -12,15 +12,21 @@
   try{L=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(L))L=[]}catch(e){L=[]}
   function save(){saveT=0;try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){try{L=L.slice(-100);localStorage.setItem(KEY,JSON.stringify(L))}catch(_){}}}
   function sched(now){if(now){clearTimeout(saveT);save();return}if(!saveT)saveT=setTimeout(save,800)}
+  /* сеть не пишем, пока приложение свёрнуто (Android урезает интернет в фоне), нет интернета и 15 сек после возврата/появления связи */
+  var wake=0;function quiet(){return document.hidden||navigator.onLine===false||Date.now()-wake<15000}
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)wake=Date.now()});
+  addEventListener('online',function(){wake=Date.now()});
+  addEventListener('offline',function(){if(!document.hidden)add('net','Пропал интернет — пока связи нет, ошибки сети не записываются','',null,1)});
   function plat(){return window.Android?(/Windows|Electron/.test(navigator.userAgent)?'ПК':'Android'):'Браузер'}
   function str(x){try{if(x==null)return String(x);if(x instanceof Error)return (x.name&&x.name!=='Error'?x.name+': ':'')+(x.message||String(x));if(typeof x==='object'){var s=JSON.stringify(x);return s&&s.length>300?s.slice(0,300)+'…':s}return String(x)}catch(e){return '[объект]'}}
   /* k: js — ошибка приложения, net — сеть, app — ошибка, о которой приложение сообщило само, native — Android/ПК */
-  function add(k,m,s,ctx){
+  function add(k,m,s,ctx,force){
     if(busy)return;busy=true;
     try{
       m=String(m==null?'':m).slice(0,500);s=s?String(s).slice(0,2000):'';
       /* сеть: одинаковые адреса с разными монетами/параметрами считаем одной ошибкой (×N), полный адрес — в подробностях */
-      if(k==='net'){var q=m.match(/https?:\/\/[^\s?]+\?\S+/);if(q){s=s||'Пример: '+q[0];m=m.replace(/\?\S*/,'')}}
+      if(k==='net'&&!force&&quiet()){busy=false;return}
+      if(k==='net'){var q=m.match(/(https?|wss?):\/\/[^\s?]+\?\S+/);if(q){s=s||'Пример: '+q[0];m=m.replace(/\?\S*/,'')}}
       var where='';try{where=ctx||(window.cbErrCtx?String(window.cbErrCtx()):'')}catch(e){}
       var now=Date.now(),key=k+'|'+m+'|'+(k==='net'?'':(s.split('\n')[0]||'')),i,e=null;
       for(i=L.length-1;i>=0&&i>=L.length-80;i--)if(L[i].key===key){e=L[i];break}
@@ -57,7 +63,7 @@
     return F.apply(this,arguments).then(function(r){if(r&&r.status>=400&&cbErr.net())add('net','HTTP '+r.status+' — '+url);return r},
       function(e){if(cbErr.net()&&!(e&&e.name==='AbortError'))add('net',str(e)+' — '+url);throw e});
   }}
-  if(window.WebSocket){var W=window.WebSocket,WS=function(u,p){var s=p===undefined?new W(u):new W(u,p);try{s.addEventListener('error',function(){if(cbErr.net())add('net','WebSocket: ошибка соединения — '+short(u))})}catch(e){}return s};
+  if(window.WebSocket){var W=window.WebSocket,WS=function(u,p){var s=p===undefined?new W(u):new W(u,p);try{var op=0;s.addEventListener('open',function(){op=1});s.addEventListener('error',function(){if(!op&&cbErr.net())add('net','WebSocket: не удалось подключиться — '+short(u))})}catch(e){}return s};
     WS.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(n){WS[n]=W[n]});window.WebSocket=WS}
   addEventListener('pagehide',function(){sched(true)});
   document.addEventListener('visibilitychange',function(){if(document.hidden)sched(true)});
@@ -1304,7 +1310,10 @@ function newsSyms(x){
 let TR=LS.get('cbTr',{}),trQ=[],trBusy=0;
 const GTR='https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ru&dt=t';
 const saveTr=()=>{const k=Object.keys(TR);if(k.length>500)k.slice(0,k.length-500).forEach(x=>delete TR[x]);LS.set('cbTr',TR)};
-async function gtr(text){const r=await fetch(GTR,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+encodeURIComponent(text)}).then(r=>r.json());return (r[0]||[]).map(x=>x[0]||'').join('')}
+/* перевод: сначала из браузера, если не вышло — через приложение (там нет ограничений браузера) */
+async function gtr(text){let r;try{r=await fetch(GTR,{method:'POST',cbQ:1,headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'q='+encodeURIComponent(text)}).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()})}
+  catch(e){const u=GTR+'&q='+encodeURIComponent(text);if(!(window.Android&&Android.get)||u.length>7000)throw e;r=JSON.parse(await nget(u,6000,1))}
+  return (r[0]||[]).map(x=>x[0]||'').join('')}
 function refreshNewsViews(){if($('#news').style.display==='block'){const st=$('#news').scrollTop;renderNews();$('#news').scrollTop=st}if(CC)fillCoinNews()}
 function trNews(n){if(TR[n.id]){n.ru=TR[n.id];return}trQ.push(n);if(!trBusy)trRun()}
 async function trRun(){trBusy=1;
@@ -1329,7 +1338,7 @@ function addNews(x,live){
   else if(live)trOne(n).then(refreshNewsViews);
   if(live)updNewsBadge();
 }
-async function loadNews(){try{const d=await fetch(NEWS_API).then(r=>r.json());(d||[]).slice().reverse().forEach(x=>addNews(x,false));updNewsBadge();if($('#news').style.display==='block')renderNews()}catch(e){}}
+async function loadNews(){try{let d;try{d=await fetch(NEWS_API,{cbQ:1}).then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){if(!(window.Android&&Android.get))throw e;d=JSON.parse(await nget(NEWS_API,8000,1))}(d||[]).slice().reverse().forEach(x=>addNews(x,false));updNewsBadge();if($('#news').style.display==='block')renderNews()}catch(e){if(window.cbErr)cbErr.add('net','Новости не загрузились: сайт новостей недоступен ни из браузера, ни через приложение — https://news.treeofalpha.com/api/news')}}
 function connectNews(){
   try{newsWs=new WebSocket(NEWS_WS)}catch(e){return}
   newsWs.onmessage=e=>{try{const x=JSON.parse(e.data);(Array.isArray(x)?x:[x]).forEach(y=>addNews(y,true));if($('#news').style.display==='block')renderNews()}catch(_){}};
@@ -1891,7 +1900,7 @@ window.cbHideAll=()=>{
 };
 /* ===== ЖУРНАЛ ОШИБОК: экран просмотра (сбор — в самом начале страницы, window.cbErr) ===== */
 var ELF='all',elOpenD={},elClr=0,elRT=0;
-const ELK={js:['Ошибка','#f6465d'],app:['Сбой','#f0b90b'],native:['Система','#c084fc'],net:['Сеть','#5b9cf6']};
+const ELK={js:['Ошибка','#f6465d'],app:['Сбой','#f0b90b'],native:['Система','#c084fc'],net:['Сеть','#5b9cf6'],fix:['Исправлено','#0ecb81']};
 /* что было открыто в момент ошибки — записывается рядом с ошибкой */
 window.cbErrCtx=()=>{const p=[];try{
   p.push(EXN()+' '+(AS.mkt==='fut'?'фьючерсы':'спот'));
@@ -1899,9 +1908,9 @@ window.cbErrCtx=()=>{const p=[];try{
   else if(cbVis($('#coin'))&&typeof CC!=='undefined'&&CC)p.push('карточка '+CC.s);
   else if(blOpen)p.push('список монет');else p.push('пузыри');
 }catch(e){}return p.join(' · ')};
-const elBad=()=>window.cbErr?cbErr.list().filter(x=>x.k!=='net'):[];
+const elBad=()=>window.cbErr?cbErr.list().filter(x=>x.k!=='net'&&x.k!=='fix'):[];
 function elBadge(){const s=LS.get('cbErrSeen',0),n=elBad().filter(x=>x.l>s).length;$('#bset').classList.toggle('err',n>0);$('#bset').title=n?'Новых ошибок: '+n:''}
-function elSum(){if(!window.cbErr)return 'Журнал недоступен';const L=cbErr.list(),b=elBad().length;return L.length?'Ошибок: '+b+' · сети: '+(L.length-b):'Ошибок не было 👍'}
+function elSum(){if(!window.cbErr)return 'Журнал недоступен';const L=cbErr.list(),b=elBad().length;const n=L.filter(x=>x.k==='net').length;return L.length?'Ошибок: '+b+' · сети: '+n+(L.length-b-n?' · исправлено: '+(L.length-b-n):''):'Ошибок не было 👍'}
 const elT=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 function elRows(){const L=window.cbErr?cbErr.list().slice().reverse():[];return ELF==='all'?L:ELF==='net'?L.filter(x=>x.k==='net'):L.filter(x=>x.k!=='net')}
 const elOne=x=>'['+(ELK[x.k]||[x.k])[0]+'] '+elT(x.l)+(x.n>1?' ×'+x.n+' (первая '+elT(x.t)+')':'')+' · '+(x.p||'')+'\n'+x.m+(x.w?'\nГде: '+x.w:'')+(x.s?'\n'+x.s:'');
@@ -1947,6 +1956,48 @@ $('#elog').onclick=e=>{
 };
 if(window.cbErr)cbErr.on(()=>{elBadge();if(cbVis($('#elog'))&&!elRT)elRT=setTimeout(()=>{elRT=0;if(cbVis($('#elog')))renderElog()},1000)});
 elBadge();
+/* ===== Защита графика от «Value is null» =====
+   Библиотека графика ломается на каждом кадре, если в данных есть повтор времени, свечи не по порядку
+   или пустое значение (null/NaN), а также если у линии цены пустая цена. Всё это чиним здесь, до библиотеки. */
+const lwT=t=>typeof t==='number'?t:typeof t==='string'?Date.parse(t)/1e3:t&&typeof t==='object'?Date.UTC(t.year,t.month-1,t.day)/1e3:NaN;
+const LWF=['value','open','high','low','close'];
+const lwBad=x=>LWF.some(f=>f in x&&!(typeof x[f]==='number'&&isFinite(x[f])));
+let lwFixN=0;
+function lwNote(what){if(window.cbErr&&lwFixN++<50)cbErr.add('fix','График: данные поправлены перед отрисовкой — '+what)}
+function lwClean(d){
+  if(!Array.isArray(d))return [];
+  let bad=0,ord=0,dup=0,nul=0,out=[],pt=-Infinity;
+  for(const x of d){
+    if(!x||!isFinite(lwT(x.time))){bad++;continue}
+    let y=x;if(lwBad(x)){nul++;y={time:x.time}}
+    const t=lwT(y.time);if(t<pt)ord++;else if(t===pt)dup++;pt=Math.max(pt,t);out.push(y);
+  }
+  if(ord||dup){const m=new Map();out.forEach(y=>m.set(lwT(y.time),y));out=[...m.entries()].sort((a,b)=>a[0]-b[0]).map(e=>e[1])}
+  if(bad||ord||dup||nul)lwNote([bad&&'без времени: '+bad,ord&&'не по порядку: '+ord,dup&&'повторы времени: '+dup,nul&&'пустые значения: '+nul].filter(Boolean).join(', '));
+  return out;
+}
+function lwLine(l){
+  const ao=l.applyOptions.bind(l);l._v={};
+  l.applyOptions=o=>{if(!o)return;o=Object.assign({},o);
+    ['lineVisible','axisLabelVisible'].forEach(k=>{if(k in o)l._v[k]=o[k]});
+    if('price' in o&&!(typeof o.price==='number'&&isFinite(o.price))){delete o.price;o.lineVisible=false;o.axisLabelVisible=false;l._h=1}
+    else if('price' in o&&l._h){l._h=0;['lineVisible','axisLabelVisible'].forEach(k=>{if(!(k in o))o[k]=k in l._v?l._v[k]:true})}
+    return ao(o)};
+  return l;
+}
+function lwSer(s){
+  const sd=s.setData.bind(s),up=s.update.bind(s),sm=s.setMarkers&&s.setMarkers.bind(s),cp=s.createPriceLine&&s.createPriceLine.bind(s);let last=-Infinity;
+  s.setData=d=>{const r=lwClean(d);last=r.length?lwT(r[r.length-1].time):-Infinity;return sd(r)};
+  s.update=x=>{if(!x||!isFinite(lwT(x.time)))return;const t=lwT(x.time);if(t<last)return;if(lwBad(x))x={time:x.time};last=t;return up(x)};
+  if(sm)s.setMarkers=m=>sm((Array.isArray(m)?m:[]).filter(x=>x&&isFinite(lwT(x.time))).sort((a,b)=>lwT(a.time)-lwT(b.time)));
+  if(cp)s.createPriceLine=o=>{o=Object.assign({},o);let h=0;if(!(typeof o.price==='number'&&isFinite(o.price))){h=1;o.price=0;o.lineVisible=false;o.axisLabelVisible=false}
+    const l=lwLine(cp(o));if(h){l._h=1;l._v={}}return l};
+  return s;
+}
+function lwFix(){const L=window.LightweightCharts;if(!L||L.__cbFix)return;L.__cbFix=1;const cc=L.createChart;
+  L.createChart=function(){const ch=cc.apply(this,arguments);
+    ['addCandlestickSeries','addLineSeries','addHistogramSeries','addAreaSeries','addBarSeries','addBaselineSeries','addCustomSeries'].forEach(n=>{const f=ch[n];if(f)ch[n]=function(){return lwSer(f.apply(ch,arguments))}});
+    return ch}}
 /* ---------- CHART + WALLS ---------- */
 let szT=0,statT=null,stats={},candles=[],pollT=null,lastDepth=0,dbgT=0,prec=2,midP=0,vol,lastC,chart,series,cur=null,gen=0,sock=null,bids=new Map(),asks=new Map(),synced=false,list=[],lastCalc=0,prof=[],bookLo=0,bookHi=0,lastSide=0,lastScr=0,sideInit=false,CM='spot',sock2=null;
 const seen=new Map();let fading=[];
@@ -1976,7 +2027,7 @@ async function openChart(sym,view){
   if(!chart){
     const ok=await lwcReady;if(cur!==sym)return;if(chart){chart.applyOptions({watermark:{visible:false}});return load()}
     if(!ok){$('#chart').innerHTML='<div style="padding:20px;color:#ef5350">Не удалось загрузить библиотеку графика. Проверь интернет или VPN, либо нажми TradingView.</div>';return}
-    chart=LightweightCharts.createChart($('#chart'),{autoSize:true,
+    lwFix();chart=LightweightCharts.createChart($('#chart'),{autoSize:true,
       layout:{background:{color:'#131722'},textColor:'#d1d4dc',fontFamily:'-apple-system,BlinkMacSystemFont,Trebuchet MS,Roboto,sans-serif'},
       grid:{vertLines:{color:'rgba(42,46,57,.6)'},horzLines:{color:'rgba(42,46,57,.6)'}},
       rightPriceScale:{borderColor:'#2a2e39',scaleMargins:{top:.08,bottom:.22}},
@@ -2387,7 +2438,7 @@ $('#main').addEventListener('pointerdown',()=>{cmpLead='m'},true);$('#cmpc').add
 async function cmpSplit(sym){CMP.sp=sym;const P=$('#cmpp');P.style.display='flex';$('#cmpdiv').style.display='block';
   if(!CMP.h)CMP.h=Math.round($('#cv').clientHeight*.38);cmpSetH(CMP.h);
   $('#cmpt').textContent=sym.replace('USDT','/USDT')+' · '+(({'1m':'1м','5m':'5м','15m':'15м','1h':'1ч','4h':'4ч','1d':'1д','1w':'1н'})[S.tf]||S.tf);
-  if(!c2){c2=LightweightCharts.createChart($('#cmpc'),{autoSize:true,layout:{background:{color:'#131722'},textColor:'#d1d4dc'},grid:{vertLines:{color:'rgba(42,46,57,.5)'},horzLines:{color:'rgba(42,46,57,.5)'}},
+  if(!c2){lwFix();c2=LightweightCharts.createChart($('#cmpc'),{autoSize:true,layout:{background:{color:'#131722'},textColor:'#d1d4dc'},grid:{vertLines:{color:'rgba(42,46,57,.5)'},horzLines:{color:'rgba(42,46,57,.5)'}},
       rightPriceScale:{borderColor:'#2a2e39'},timeScale:{borderColor:'#2a2e39',timeVisible:true,secondsVisible:false},crosshair:{mode:0},localization:{locale:'ru-RU'}});
     s2=c2.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
     /* синхронизация времени в обе стороны */
