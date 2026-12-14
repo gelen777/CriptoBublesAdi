@@ -467,6 +467,34 @@ body.th2 #bw{background:#000}
 #dbar .dpos{font-size:12px;color:var(--mu);gap:6px}#dbar .dpos input{width:84px;height:36px;font-size:14px}
 #dbar .dhint{display:flex;align-items:center;gap:8px;flex-basis:auto;padding:6px 6px 6px 10px;border-radius:12px;background:rgba(255,213,79,.07);border:1px solid rgba(255,213,79,.25);color:#ffe08a;font-size:12px;line-height:1.35}
 #dbar .dhint span{flex:1}#dbar .dhint .dcan{flex:none;height:30px;padding:0 10px;border-radius:9px;font-size:12px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#e8ebf1}
+/* столбик инструментов слева на графике */
+#dbar{position:absolute;left:6px;top:6px;bottom:30px;z-index:5;width:48px;flex-direction:column;align-items:stretch;gap:0;padding:0;margin:0;background:transparent;border:0;pointer-events:none}
+#dbar>*{pointer-events:auto}
+#dbar .dcol{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;max-height:100%;overflow-y:auto;scrollbar-width:none;background:rgba(16,21,31,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--ln2);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#dbar .dcol::-webkit-scrollbar{display:none}
+#dbar .dt{position:relative;flex:none;width:38px;min-width:38px;height:38px;padding:0;gap:0;border:0;border-radius:10px;background:transparent;box-shadow:none;color:#c9d0de;display:flex;align-items:center;justify-content:center}
+#dbar .dt.on{background:var(--ac);color:#fff;box-shadow:0 3px 10px rgba(76,125,255,.4);border:0}
+#dbar .dt.op:not(.on){background:var(--cd2)}
+#dbar .dt.lg{color:#2fe39a}#dbar .dt.sh{color:#ff6b80}#dbar .dt.on.lg,#dbar .dt.on.sh{color:#fff}
+#dbar .dt.dg::after{content:'';position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:5px solid transparent;border-bottom:5px solid currentColor;opacity:.55}
+#dbar .dt:disabled{opacity:.3}#dbar .dt.dl{color:#ff7d8f}
+#dbar .dsep{display:block;flex:none;width:24px;height:1px;margin:3px 0;background:var(--ln2)}
+#dbar .dcur{display:block;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 0 4px rgba(0,0,0,.35)}
+#dbar .dpop{position:absolute;left:54px;top:0;width:210px;max-width:calc(100vw - 150px);padding:6px;display:flex;flex-direction:column;gap:2px;background:rgba(16,21,31,.97);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--ln2);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+#dbar .dpop>b{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--mu);padding:4px 8px 6px}
+#dbar .dpi{display:flex;align-items:center;gap:10px;width:100%;height:42px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:#dfe4ee;font-size:14px;font-weight:500;text-align:left}
+#dbar .dpi.on{background:var(--acs);color:#d6e1ff}
+#dbar .dpi.lg .ic{color:#2fe39a}#dbar .dpi.sh .ic{color:#ff6b80}
+#dbar .dpi.warn{color:#ff7d8f}#dbar .dpi.warn.arm{background:rgba(255,77,103,.16)}#dbar .dpi:disabled{opacity:.35}
+#dbar .dcs{display:flex;flex-wrap:wrap;gap:7px;padding:2px 6px 8px}
+#dbar .dmore .dw{align-self:flex-start;margin:0 4px 6px}
+#dbar .dfl{position:absolute;left:54px;bottom:0;width:min(310px,calc(100vw - 145px));display:flex;flex-direction:column;gap:6px}
+#dbar .dfrow{display:flex;align-items:center;gap:8px;padding:6px;background:rgba(16,21,31,.95);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--ln2);border-radius:14px;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+#dbar .dfrow #dtxt{height:38px}
+#dbar .dfrow .dpos{white-space:nowrap;flex:1;min-width:0}#dbar .dfrow .dpos input{width:100%;min-width:0}
+#dbar .dhint{background:rgba(38,33,14,.95);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+#dbar .dhint b{color:#fff2c2}
+#main.drw #lg,#main.drw #anc,#main.drw #whc,#main.drw #cmplg{left:62px}
 #dctx{gap:2px;padding:4px;background:rgba(18,23,34,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--ln2);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
 #dctx button{width:38px;height:36px;border-radius:10px;color:#c9d0de}
 #dctx button.on{background:var(--acs);color:#ffd54f}
@@ -499,7 +527,7 @@ body.th2 #bw{background:#000}
     <div class="r2"><div id="tfs"><button data-tf="1m">1м</button><button data-tf="5m">5м</button><button data-tf="15m">15м</button><button data-tf="1h">1ч</button><button data-tf="4h">4ч</button><button data-tf="1d">1д</button><button data-tf="1w">1н</button></div></div>
     <div class="r3"><button id="ladb" class="tl" style="display:none"></button><button id="szb" class="tl">🛑 Остановки</button><button id="szcfg" class="tl" title="Настроить остановки">⚙</button><button id="patb" class="tl">△ Фигуры</button><button id="drb" class="tl">✏ Рисовать</button><button id="anb" class="tl">🧠 Анализ</button><button id="whb" class="tl">🐋 Киты</button><button id="cmpb" class="tl">⇆ Сравнить</button><button id="indb" class="tl" style="display:none"></button></div>
   </div>
-  <div id="dbar"></div><div id="szp"></div><div id="ipanel"></div>
+  <div id="szp"></div><div id="ipanel"></div>
   <div id="panel">
     <div class="ptop"><b id="pn"></b><span></span><button id="rst">Сбросить всё</button><button id="pclose">✕</button></div>
     <div class="sec"><h4>📈 График</h4>
@@ -534,7 +562,7 @@ body.th2 #bw{background:#000}
       <button id="tpos">Таблицу вправо</button>
     </div>
   </div>
-  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="anc"></div><div id="whc"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
+  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dbar"></div><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="anc"></div><div id="whc"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
   <div id="cmpdiv"><i></i></div><div id="cmpp"><div class="cmpbar"><b id="cmpt"></b><button id="cmpchg">⇆ Другая</button><button id="cmpbig">⤢</button><button id="cmpopen">Открыть</button><button id="cmpclose">✕</button></div><div id="cmpc"></div></div>
 </div>
 <script>
@@ -1996,7 +2024,7 @@ window.cbBack=()=>{
       if(cbVis($('#cmps'))){closeCmp();return 1}
       if(cbVis($('#dset'))){closeDset();return 1}
       if(selD>=0){selD=-1;renderDBar();ctxShow();return 1}
-      if(cbVis($('#dbar'))){$('#drb').click();return 1}
+      if(cbVis($('#dbar'))){if(dOpen){dOpen='';renderDBar()}else $('#drb').click();return 1}
       $('#back').click();return 1}
     /* окна поверх пузырей — сначала самые верхние (настройки, новости, поиск, карточка монеты) */
     if(cbVis($('#elog'))){$('#elog').style.display='none';const s=$('#elsum');if(s)s.textContent=elSum();return 1}
@@ -3172,9 +3200,10 @@ function finishD(){
 }
 {const M=$('#main');
   /* касания по панели рисунка и окну настроек — не график: не снимаем выделение и не рисуем */
-  const onUi=e=>e.target&&e.target.closest&&e.target.closest('#dctx,#dset');
+  const onUi=e=>e.target&&e.target.closest&&e.target.closest('#dctx,#dset,#dbar');
   M.addEventListener('pointerdown',e=>{
     if(onUi(e))return;
+    if(dOpen){dOpen='';renderDBar()}
     if(!chart||!series||S.view==='tv'||!candles.length)return;const P=evPt(e);if(P.t==null||P.v==null)return;
     if(tool!=='cur'){e.stopPropagation();e.preventDefault();
       const Q=snapPt(P);if(tool==='ruler'){ruler={a:Q,b:Q,live:1};return}
@@ -3342,39 +3371,55 @@ $('#dset').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=D
   else if(b.dataset.rm){d.o=Object.assign(d.o||{},{rmode:b.dataset.rm})}else if(b.dataset.sw){d.c=b.dataset.sw}else if(b.dataset.wd){d.w=+b.dataset.wd}else if(b.dataset.ls){d.ls=+b.dataset.ls}
   else if(b.dataset.def){Object.assign(POS,posO(d));savePos();toast('Сохранено: новые позиции будут с этими настройками');return}
   saveDR();openDset();ctxShow()};
+/* столбик инструментов слева на графике (как в TradingView). Похожие инструменты собраны в группы:
+   нажатие на группу включает последний выбранный из неё инструмент и раскрывает остальные рядом */
+const DGR={lines:['tl','ray','hl','vl'],shapes:['ch','rect','tri'],pos:['long','short']};
+const DGN={lines:'Линии',shapes:'Фигуры',pos:'Позиция',more:'Вид'};
+const DSH={tl:'Тренд',ray:'Луч',hl:'Горизонталь',vl:'Вертикаль',ch:'Канал',rect:'Прямоугольник',tri:'Треугольник',fib:'Фибоначчи',long:'Лонг',short:'Шорт',txt:'Текст',ruler:'Линейка',cur:'Курсор'};
+var dGrp=Object.assign({lines:'tl',shapes:'rect',pos:'long'},LS.get('cbDGrp',{})),dOpen='';
+const grpOf=k=>Object.keys(DGR).find(g=>DGR[g].includes(k));
 function renderDBar(){
-  const el=$('#dbar');if(!el)return;
-  const SH={tl:'Тренд',ray:'Луч',hl:'Гориз.',vl:'Верт.',ch:'Канал',rect:'Прямоуг.',tri:'Треуг.',fib:'Фибо',long:'Лонг',short:'Шорт',txt:'Текст',ruler:'Линейка',cur:'Курсор'};
-  const GR=[['cur'],['tl','ray','hl','vl'],['ch','rect','tri','fib'],['long','short'],['txt','ruler']],NM={};TOOLS.forEach(([k,,nm])=>NM[k]=nm);
+  const el=$('#dbar');if(!el)return;if(!dGrp)return;
   const sd=selD>=0?DR[selD]:null,isTxt=tool==='txt'||(sd&&sd.k==='txt'),isPos=tool==='long'||tool==='short'||(sd&&/long|short/.test(sd.k)),cw=sd?(sd.w||2):dwid,cc=sd?sd.c:dcol;
   const tv=($('#dtxt')||{}).value||'',txv=sd&&sd.k==='txt'?(sd.txt==='Текст'&&!tv?'':sd.txt||''):tv;
-  let h='<div class="drow dtools">'+GR.map(g=>g.map(k=>'<button class="dt'+(tool===k?' on':'')+(k==='long'?' lg':k==='short'?' sh':'')+'" data-k="'+k+'" title="'+NM[k]+'">'+DIC[k]+'<small>'+SH[k]+'</small></button>').join('')).join('<i class="dsep"></i>')+'</div>';
-  h+='<div class="drow">'+DCOL.map(c=>'<button class="dc'+(c===cc?' on':'')+'" data-c="'+c+'" style="background:'+c+'" title="Цвет"></button>').join('')
-   +'<i class="dsep"></i><div class="dw" title="'+(isTxt?'Размер текста':'Толщина линии')+'">'+[1,2,3,4].map(n=>'<button data-wd="'+n+'" class="'+(n===cw?'on':'')+'"><i style="height:'+(n+(n>2?1:0))+'px"></i></button>').join('')+'</div></div>';
-  h+='<div class="drow">'
-   +'<button id="dmag" class="db'+(POS.mag?' on':'')+'" title="Магнит: точка прилипает к цене свечи">'+'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/></svg>'+'<span>Магнит</span></button>'
-   +'<button id="dundo" class="db"'+(drUndo.length?'':' disabled')+' title="Отменить">'+'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'+'<span>Отменить</span></button>'
-   +'<button id="ddel" class="db"'+(selD<0?' disabled':'')+' title="Удалить выбранный">'+'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'+'</button>'
-   +(DR.some(d=>d.hid)?'<button id="dshow" class="db" title="Показать скрытые">'+'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'+'<span>'+DR.filter(d=>d.hid).length+'</span></button>':'')
-   +'<span class="dfill"></span><button id="dclr" class="db warn"'+(DR.length?'':' disabled')+'>Очистить всё</button></div>';
-  if(isTxt)h+='<div class="drow"><input id="dtxt" placeholder="Текст надписи…" maxlength="80" value="'+esc(txv)+'"></div>';
-  if(isPos){const o=sd&&/long|short/.test(sd.k)?posO(sd):POS;h+='<div class="drow"><label class="dpos">Вход, $<input id="pmar" type="number" min="1" inputmode="decimal" value="'+o.mar+'"></label><label class="dpos">Плечо, x<input id="plev" type="number" min="1" max="125" step="1" inputmode="numeric" value="'+o.lev+'"></label></div>'}
-  if(tool!=='cur')h+='<div class="dhint">'+'<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'+'<span>'+(tool==='long'||tool==='short'?'Нажмите на цену входа — цель и стоп поставятся сами, потом их можно перетащить за точки':tool==='ruler'?'Протяните пальцем по графику':tool==='txt'?'Нажмите на график, где поставить надпись, затем введите текст':NPT[tool]===1?'Нажмите на график':NPT[tool]===2?'Проведите пальцем от точки к точке':'Проведите линию, затем нажмите третью точку')+'</span><button class="dcan" data-k="cur">Отмена</button></div>';
+  const tb=k=>'<button class="dt'+(tool===k?' on':'')+'" data-k="'+k+'" title="'+DSH[k]+'">'+DIC[k]+'</button>';
+  const gb=g=>{const a=DGR[g].includes(tool),k=a?tool:dGrp[g];return '<button class="dt dg'+(a?' on':'')+(dOpen===g?' op':'')+(k==='long'?' lg':k==='short'?' sh':'')+'" data-g="'+g+'" title="'+DGN[g]+'">'+DIC[k]+'</button>'};
+  let h='<div class="dcol">'+tb('cur')+gb('lines')+gb('shapes')+tb('fib')+gb('pos')+tb('txt')+tb('ruler')+'<i class="dsep"></i>'
+   +'<button class="dt dsty'+(dOpen==='more'?' op':'')+'" data-g="more" title="Цвет, толщина, магнит"><i class="dcur" style="background:'+cc+'"></i></button>'
+   +'<button class="dt" id="dundo"'+(drUndo.length?'':' disabled')+' title="Отменить">'+'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'+'</button>'
+   +'<button class="dt dl" id="ddel"'+(selD<0?' disabled':'')+' title="Удалить выбранный">'+'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'+'</button></div>';
+  if(dOpen&&DGR[dOpen])h+='<div class="dpop"><b>'+DGN[dOpen]+'</b>'+DGR[dOpen].map(k=>'<button class="dpi'+(tool===k?' on':'')+(k==='long'?' lg':k==='short'?' sh':'')+'" data-k="'+k+'">'+DIC[k]+'<span>'+DSH[k]+'</span></button>').join('')+'</div>';
+  if(dOpen==='more')h+='<div class="dpop dmore"><b>'+(sd?'Выбранный рисунок':'Цвет и толщина')+'</b><div class="dcs">'+DCOL.map(c=>'<button class="dc'+(c===cc?' on':'')+'" data-c="'+c+'" style="background:'+c+'"></button>').join('')+'</div>'
+     +'<div class="dw" title="'+(isTxt?'Размер текста':'Толщина линии')+'">'+[1,2,3,4].map(n=>'<button data-wd="'+n+'" class="'+(n===cw?'on':'')+'"><i style="height:'+(n+(n>2?1:0))+'px"></i></button>').join('')+'</div>'
+     +'<button id="dmag" class="dpi'+(POS.mag?' on':'')+'">'+'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/></svg>'+'<span>Магнит: '+(POS.mag?'включён':'выключен')+'</span></button>'
+     +(DR.some(d=>d.hid)?'<button id="dshow" class="dpi">'+'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'+'<span>Показать скрытые ('+DR.filter(d=>d.hid).length+')</span></button>':'')
+     +'<button id="dclr" class="dpi warn"'+(DR.length?'':' disabled')+'>'+'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5L11 13"/><path d="M11 13c-3 0-6 2-7 7 5-1 7-4 7-7z"/><path d="M9.5 15.5l2 2"/></svg>'+'<span>Очистить всё</span></button></div>';
+  let f='';
+  if(isTxt)f+='<div class="dfrow"><input id="dtxt" placeholder="Текст надписи…" maxlength="80" value="'+esc(txv)+'"></div>';
+  if(isPos){const o=sd&&/long|short/.test(sd.k)?posO(sd):POS;f+='<div class="dfrow"><label class="dpos">Вход, $<input id="pmar" type="number" min="1" inputmode="decimal" value="'+o.mar+'"></label><label class="dpos">Плечо, x<input id="plev" type="number" min="1" max="125" step="1" inputmode="numeric" value="'+o.lev+'"></label></div>'}
+  if(tool!=='cur')f+='<div class="dhint">'+'<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'+'<span><b>'+DSH[tool]+'.</b> '+(tool==='long'||tool==='short'?'Нажмите на цену входа — цель и стоп встанут сами, их можно перетащить':tool==='ruler'?'Протяните пальцем по графику':tool==='txt'?'Нажмите, где поставить надпись, и введите текст':NPT[tool]===1?'Нажмите на график':NPT[tool]===2?'Проведите пальцем от точки к точке':'Проведите линию, затем нажмите третью точку')+'</span><button class="dcan" data-k="cur">Отмена</button></div>';
+  if(f&&!dOpen)h+='<div class="dfl">'+f+'</div>';   /* пока раскрыта группа — подсказку и поля прячем, чтобы не наезжали */
   el.innerHTML=h;
+  const pp=el.querySelector('.dpop'),gbt=pp&&el.querySelector('.dcol [data-g="'+dOpen+'"]');
+  if(pp&&gbt)pp.style.top=Math.max(0,Math.min(gbt.offsetTop,el.clientHeight-pp.offsetHeight))+'px';
 }
 $('#dbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.k){tool=b.dataset.k;pend=[];hov=null;if(tool!=='ruler')ruler=null;renderDBar()}
-  else if(b.dataset.c){dcol=b.dataset.c;if(selD>=0){DR[selD].c=dcol;saveDR();ctxShow()}renderDBar()}
-  else if(b.id==='dshow'){DR.forEach(d=>delete d.hid);saveDR();renderDBar()}
+  if(b.dataset.g){const g=b.dataset.g;
+    if(g==='more')dOpen=dOpen==='more'?'':'more';
+    else{if(!DGR[g].includes(tool)){tool=dGrp[g];pend=[];hov=null;ruler=null}dOpen=dOpen===g?'':g}
+    renderDBar();return}
+  if(b.dataset.k){tool=b.dataset.k;const g=grpOf(tool);if(g){dGrp[g]=tool;LS.set('cbDGrp',dGrp)}dOpen='';pend=[];hov=null;if(tool!=='ruler')ruler=null;renderDBar();return}
+  if(b.dataset.c){dcol=b.dataset.c;if(selD>=0){DR[selD].c=dcol;saveDR();ctxShow()}renderDBar();return}
+  if(b.dataset.wd){dwid=+b.dataset.wd;if(selD>=0){DR[selD].w=dwid;saveDR()}renderDBar();return}
+  if(b.id==='dshow'){DR.forEach(d=>delete d.hid);saveDR();renderDBar()}
   else if(b.id==='dmag'){POS.mag=!POS.mag;savePos();renderDBar();toast(POS.mag?'🧲 Магнит включён: точки прилипают к ценам свечей':'Магнит выключен')}
   else if(b.id==='dundo'){undoDR()}
-  else if(b.dataset.wd){dwid=+b.dataset.wd;if(selD>=0){DR[selD].w=dwid;saveDR()}renderDBar()}
-  else if(b.id==='ddel'){if(selD>=0){DR.splice(selD,1);selD=-1;saveDR();renderDBar()}}
-  else if(b.id==='dclr'){if(!DR.length)return;if(b.dataset.ok){DR=[];selD=-1;saveDR();renderDBar()}else{b.dataset.ok=1;b.textContent='Точно? Ещё раз';b.classList.add('arm');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Очистить всё';b.classList.remove('arm')}},3000)}}};
+  else if(b.id==='ddel'){if(selD>=0){DR.splice(selD,1);selD=-1;saveDR();renderDBar();ctxShow()}}
+  else if(b.id==='dclr'){if(!DR.length)return;const sp=b.querySelector('span');if(b.dataset.ok){DR=[];selD=-1;dOpen='';saveDR();renderDBar();ctxShow()}else{b.dataset.ok=1;sp.textContent='Точно? Нажмите ещё раз';b.classList.add('arm');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;sp.textContent='Очистить всё';b.classList.remove('arm')}},3000)}}};
 $('#dbar').onchange=e=>{if(e.target.id==='pmar'||e.target.id==='plev'){let v=+e.target.value;const k=e.target.id==='pmar'?'mar':'lev';if(k==='lev')v=Math.max(1,Math.min(125,Math.round(v)));if(v>0){POS[k]=v;POS.smode='mar';savePos();const d=DR[selD];if(d&&/long|short/.test(d.k)){d.o=Object.assign(d.o||{},{[k]:v,smode:'mar'});saveDR()}}return}
   if(e.target.id==='dwid'){dwid=+e.target.value;if(selD>=0){DR[selD].w=dwid;saveDR()}}};
 $('#dbar').oninput=e=>{if(e.target.id==='dtxt'&&selD>=0&&DR[selD].k==='txt'){DR[selD].txt=e.target.value.slice(0,80)||'Текст';saveDR()}};
-$('#drb').onclick=()=>{const v=$('#dbar').style.display!=='flex';$('#dbar').style.display=v?'flex':'none';$('#drb').classList.toggle('on',v);if(!v){tool='cur';pend=[];ruler=null}renderDBar()};
+$('#drb').onclick=()=>{const v=$('#dbar').style.display!=='flex';$('#dbar').style.display=v?'flex':'none';$('#drb').classList.toggle('on',v);$('#main').classList.toggle('drw',v);dOpen='';if(!v){tool='cur';pend=[];ruler=null}renderDBar()};
 
 /* ---------- индикаторы ---------- */
 const IDEF={ma:{n:'MA',p:[20],c:'#ffd54f',l:['Период']},ema:{n:'EMA',p:[50],c:'#2962ff',l:['Период']},wma:{n:'WMA',p:[30],c:'#ff9800',l:['Период']},bb:{n:'Bollinger',p:[20,2],c:'#ab47bc',l:['Период','Откл.']},
