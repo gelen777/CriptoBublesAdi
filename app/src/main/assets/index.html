@@ -356,6 +356,93 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
 .big{font-size:clamp(24px,8.5vw,36px);white-space:nowrap}.row2>div:first-child{min-width:0;flex:1}.acts{flex:none}.acts button{font-size:13px;padding:8px 10px;white-space:nowrap}
 .conv label{min-width:0}.conv input{min-width:0;font-size:16px}
 #logo svg{filter:drop-shadow(0 2px 6px rgba(38,220,150,.25))}
+/* ===== обновлённый стиль 2026: стекло, векторные иконки, мягкие карточки ===== */
+:root{--bg:#07090f;--pn:#0c1018;--cd:#141a26;--cd2:#1c2433;--ln:rgba(255,255,255,.07);--ln2:rgba(255,255,255,.12);--tx:#eef1f7;--mu:#8792a8;--ac:#4c7dff;--acs:rgba(76,125,255,.16);--up:#1fd38a;--dn:#ff4d67;--gl:rgba(12,16,24,.78)}
+html,body{font-variant-numeric:tabular-nums;letter-spacing:.1px}
+.ic{display:block;flex:none}
+/* шапка экрана пузырей */
+#top{position:relative;z-index:5;background:var(--gl);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln);align-items:center;gap:2px;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px}
+#logo{padding:2px 6px 2px 2px}
+#top>button{width:40px;height:40px;min-width:40px;padding:0;border-radius:12px;color:var(--mu);display:flex;align-items:center;justify-content:center}
+#top>button:active,#top>button:hover{background:var(--cd);color:var(--tx)}
+#blst.on{background:var(--acs)!important;color:#a9c1ff!important}
+#top>#exb{width:auto;height:40px;gap:8px;padding:0 10px 0 5px;background:var(--cd);border:1px solid var(--ln);border-radius:14px;color:var(--tx);justify-content:flex-start;max-width:170px;overflow:hidden}
+#exb .exd{font-style:normal;width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+#exb .exn{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;min-width:0}
+#exb .exn b{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px}
+#exb .exn small{font-size:10.5px;color:var(--mu);font-weight:500}
+#exb .exc{color:var(--mu);margin-left:auto}
+#bnews i{top:3px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--dn);font-size:10px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--bg);animation:none}
+#bset.err::after{top:7px;right:7px;box-shadow:0 0 0 2px var(--bg)}
+/* поле пузырей: мягкое свечение вместо плоского фона */
+#bw{background:radial-gradient(120% 70% at 50% 30%,#101a2c 0%,#0a0f1a 45%,var(--bg) 80%)}
+body.th2 #bw{background:#000}
+#hint{top:10px;left:10px;display:flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:20px;background:rgba(16,21,31,.72);border:1px solid var(--ln);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#aeb7ca;font-size:11.5px;font-weight:500}
+#hint::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 3px rgba(31,211,138,.18);flex:none}
+#hint:empty{display:none}
+/* нижняя панель периодов: плавающая стеклянная */
+#bbar{margin:4px 8px calc(10px + env(safe-area-inset-bottom,0px));padding:5px;gap:3px;border:1px solid var(--ln2);border-radius:20px;background:rgba(18,23,34,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04)}
+#bbar button{color:var(--mu);font-size:15px;font-weight:700;padding:9px 11px;border-radius:15px;flex:1 0 auto}
+#bbar button.on{background:linear-gradient(180deg,#2fd48f,#1a9e67);color:#fff;box-shadow:0 4px 14px rgba(31,211,138,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+#bbar .sep{background:var(--ln2);margin:6px 2px}
+/* список монет */
+#blist{background:var(--bg)}
+#blist .bs{padding:10px 10px 6px;gap:8px}
+#blist .bs input{height:40px;padding:0 12px 0 38px;border:1px solid var(--ln);border-radius:14px;background:var(--cd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238792a8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center;font-size:14px;color:var(--tx)}
+#blist .bs input:focus{border-color:var(--ac)}
+#blist .bs button{width:40px;height:40px;border-radius:12px;color:var(--mu)}
+#blist .bh{gap:6px;padding:2px 10px 10px;border-bottom:1px solid var(--ln)}
+#blist .bh button{padding:7px 13px;border-radius:12px;border:1px solid var(--ln);background:var(--cd);color:#aab3c6;font-size:12.5px;font-weight:600}
+#blist .bh button.on{background:var(--acs);border-color:rgba(76,125,255,.55);color:#cddaff}
+#blist .bsort{padding:8px 14px;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:#5e6880;border-bottom:0}
+#blist .br{margin:0 6px;padding:10px 8px;border-radius:14px;border-bottom:0;position:relative}
+#blist .br+.br::before{content:'';position:absolute;left:50px;right:8px;top:0;height:1px;background:rgba(255,255,255,.045)}
+#blist .br:active{background:var(--cd)}
+#blist.full .br{padding:11px 8px}
+#blist .lgw,#blist .br img{box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+#blist .bm small{color:#7e889e}
+#blist .br:not([data-b]):not(.bkr) .bp>span.up,#blist .br:not([data-b]):not(.bkr) .bp>span.dn{display:inline-block;margin-top:3px;min-width:70px;text-align:center;padding:3px 8px;border-radius:8px;font-size:12.5px;font-weight:700}
+#blist .br:not([data-b]):not(.bkr) .bp>span.up{background:rgba(31,211,138,.13);color:#2fe39a}
+#blist .br:not([data-b]):not(.bkr) .bp>span.dn{background:rgba(255,77,103,.13);color:#ff6b80}
+#blist .up{color:#2fe39a}#blist .dn{color:#ff6b80}
+/* карточка монеты */
+.ccH{background:var(--gl);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
+.ccH>button:first-child{width:40px;height:40px;padding:0;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.ccH>button:first-child:active{background:var(--cd)}
+.tabs{border-bottom:1px solid var(--ln);padding:0 8px}
+.tabs button{position:relative;font-weight:600;color:var(--mu)}
+.tabs button.on{color:var(--tx);border-bottom:0}
+.tabs button.on::after{content:'';position:absolute;left:28%;right:28%;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--ac)}
+.big{letter-spacing:-.5px}
+.acts button{border-radius:12px;background:var(--cd);border-color:var(--ln)}
+.pt{border:0;gap:6px;overflow:visible}
+.pt button{border:1px solid var(--ln);border-radius:12px;background:var(--cd)}
+.pt button.on{background:rgba(31,211,138,.1);outline:0;border-color:rgba(31,211,138,.7);box-shadow:0 0 0 1px rgba(31,211,138,.35)}
+.conv label{background:var(--cd);border:1px solid var(--ln);border-radius:12px}
+.drow{border-bottom-color:var(--ln)}
+/* настройки и панель пузырей: заголовки разделов и карточки строк */
+#spanel .h3,#cpanel .h3{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:#7d88a0;margin:22px 4px 8px}
+#spanel .pad>.h3:first-child,#cpanel .h3:first-child{margin-top:6px}
+#spanel .row{background:var(--cd);border:1px solid var(--ln);border-radius:14px;padding:11px 12px;margin-bottom:6px;font-size:14px}
+#spanel .row>span:first-child{color:#c9d0de;line-height:1.35}
+#spanel textarea{background:var(--cd);border-color:var(--ln);border-radius:14px}
+.ccH b{font-size:17px;font-weight:700}
+.chip{font-weight:600;color:#c9d0de}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff;box-shadow:0 4px 12px rgba(76,125,255,.3)}
+/* меню биржи и всплывающие окна */
+#menu,#cpanel{background:rgba(14,18,27,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--ln2);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+#menu{left:8px}
+.mi{border-radius:12px}.mi.on{background:var(--acs);color:#a9c1ff}
+.exseg .mi{border-color:var(--ln2)}.exseg .mi.on{border-color:var(--ac)}
+.exr .exlg{border-radius:9px}
+#toast{border-color:rgba(76,125,255,.45);border-radius:16px}
+/* экран графика: шапка в том же стиле */
+#bar{background:var(--gl);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
+#bar .r1>button{background:var(--cd);border-color:var(--ln)}
+#tfs{border-color:var(--ln);border-radius:14px}
+#tfs button{border-radius:10px}
+#tfs button.on{background:var(--ac);box-shadow:0 4px 12px rgba(76,125,255,.35)}
+#bar .tl{border-color:var(--ln);border-radius:12px}
 </style></head><body>
 <div id="bub">
   <div id="top">
@@ -371,7 +458,7 @@ select,input{outline:none}select:focus,input:focus{border-color:var(--ac)}
 <polyline points="150,880 330,780 450,830 620,680 760,720 890,560" fill="none" stroke="#0f131b" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="150,880 330,780 450,830 620,680 760,720 890,560" fill="none" stroke="#26dc96" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
 <polygon points="905,500 950,600 855,590" fill="#26dc96" stroke="#26dc96" stroke-width="10" stroke-linejoin="round"/></svg></span>
-    <button id="exb">◆ Binance ⌄</button><button id="blst">☰</button><span class="sp"></span><button id="bnews">📰</button><button id="bset">⚙</button><button id="bsch">🔍</button>
+    <button id="exb">Binance</button><button id="blst" aria-label="Список монет"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><span class="sp"></span><button id="bnews" aria-label="Новости"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5M8 16h3"/></svg></button><button id="bset" aria-label="Настройки"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button id="bsch" aria-label="Поиск"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   </div>
   <div id="bmid"><div id="bw"><canvas id="bc"></canvas><div id="hint"></div><button id="blopen">«</button></div><aside id="blist"></aside></div><div id="toast"></div>
   <div id="bbar"></div>
@@ -987,11 +1074,12 @@ async function ensureBase(){
   }finally{if(baseRun===key)baseRun=null;baseProg(cf.per,RWW)}
 }
 function updHint(){if(!coins.size)return;const cp=cfg().per,ld=PER[cp].b&&BST.per===cp&&BST.ok<VIS.length*.9?' · загружено '+BST.ok+'/'+VIS.length:'';const t=EXN()+' '+(AS.mkt==='fut'?'Фьючерсы':'Спот')+' · '+PER[cp].l+' · '+VIS.length+' монет'+ld+(AS.sort!=='all'?' · список':''),h=$('#hint');if(h.textContent!==t)h.textContent=t}
+function exbSet(){const b=$('#exb');if(!b)return;let col='#f0b90b',fg='#111';try{const id=AS.ex||'binance',e=EXL.find(x=>x[0]===id);if(e){col=e[4];fg=(id==='okx'||id==='weex'||id==='binance'||id==='bybit')?'#111':'#fff'}}catch(_){}const n=EXN();b.innerHTML='<i class="exd" style="background:'+col+';color:'+fg+'">'+esc(n[0]||'')+'</i><span class="exn"><b>'+esc(n)+'</b><small>'+(AS.mkt==='fut'?'Фьючерсы':'Спот')+'</small></span><svg class="ic exc" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'}
 function applyCfg(noPanel){
   saveAll();document.body.classList.toggle('th2',AS.theme===2);
   VIS=visible();visT=performance.now();
   renderBar();if(!noPanel)renderPanel();
-  $('#exb').textContent='◆ '+EXN()+' '+(AS.mkt==='fut'?'Фьючерсы':'Спот')+' ⌄';
+  exbSet();
   updHint();
   ensureBase();
 }
@@ -1272,7 +1360,7 @@ $('#menu').onclick=e=>{
 };
 async function switchMarket(){
   brkReset();pendNew.clear();tkGen++;if(tkWs){tkWs.onclose=null;tkWs.onmessage=null;try{tkWs.close()}catch(e){}tkWs=null}
-  clearInterval(exPT);coins.clear();VIS=[];$('#exb').textContent='◆ '+EXN()+' '+(AS.mkt==='fut'?'Фьючерсы':'Спот')+' ⌄';$('#hint').textContent='Загрузка рынка '+EXN()+'…';
+  clearInterval(exPT);coins.clear();VIS=[];exbSet();$('#hint').textContent='Загрузка рынка '+EXN()+'…';
   try{await initBubbles()}catch(e){$('#hint').textContent='Нет связи с '+EXN()+', пробую снова…';setTimeout(()=>{if(!coins.size)startBubbles(1)},3000)}
 }
 const tradeUrl=c=>!EXB()?exUrl(AS.mkt==='fut',c.s):AS.mkt==='fut'?'https://www.binance.com/ru/futures/'+c.s:'https://www.binance.com/ru/trade/'+c.n+'_USDT?type=spot';
@@ -1345,7 +1433,7 @@ function connectNews(){
   newsWs.onclose=()=>setTimeout(connectNews,5000);
 }
 const sigOf=c=>{if(AS.news===0)return null;const o=NSIG[c.s];if(!o)return null;const age=Date.now()-o.t;return age<36e5?Object.assign({age},o):null};
-function updNewsBadge(){const n=NEWS.filter(x=>Date.now()-x.t<36e5&&(x.urgent||x.imp>=(AS.nimp||2.5))).length,b=$('#bnews');if(b)b.innerHTML='📰'+(n?'<i>'+n+'</i>':'')}
+function updNewsBadge(){const n=NEWS.filter(x=>Date.now()-x.t<36e5&&(x.urgent||x.imp>=(AS.nimp||2.5))).length,b=$('#bnews');if(b)b.innerHTML='<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5M8 16h3"/></svg>'+(n?'<i>'+n+'</i>':'')}
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'сейчас':m<60?m+' мин':Math.round(m/60)+' ч'};
 function newsRow(n){
   const sig=n.dir==='buy'?'<span class="ns buy">▲ ПОКУПКА</span>':n.dir==='sell'?'<span class="ns sell">▼ ПРОДАЖА</span>':'<span class="ns neu">нейтрально</span>';
@@ -1605,7 +1693,7 @@ function listLogo(c){
 }
 function renderBL(){
   const el=$('#blist');if(!el||el.classList.contains('off'))return;
-  if(!el._k){el._k=1;el.innerHTML='<div class="bs"><input id="blq" placeholder="🔍 Поиск" autocomplete="off"><button class="bx" title="Закрыть список">✕</button></div>'
+  if(!el._k){el._k=1;el.innerHTML='<div class="bs"><input id="blq" placeholder="Поиск монеты" autocomplete="off"><button class="bx" title="Закрыть список">✕</button></div>'
     +'<div class="bh">'+[['all','Все'],['brk','🎯 Пробои'],['mkt','🧠 Анализ'],['wh','🐋 Киты'],['fav','★']].map(([k,l])=>'<button data-t="'+k+'">'+l+'</button>').join('')+'</div>'
     +'<div class="bq"><span></span><button class="bqx">✕ Сбросить поиск</button></div><div class="bsort"><span><span data-o="name">Название</span> / <span data-o="vol">Объём</span></span><span><span data-o="price">Цена</span> / <span data-o="ch">Изм. 24ч</span></span></div><div class="bl"></div>';
     $('#blq').oninput=e=>{blQ=e.target.value;renderBL()}}
