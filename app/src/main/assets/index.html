@@ -442,6 +442,35 @@ body.th2 #bw{background:#000}
 #tfs{border-color:var(--ln);border-radius:14px}
 #tfs button{border-radius:10px}
 #tfs button.on{background:var(--ac);box-shadow:0 4px 12px rgba(76,125,255,.35)}
+/* ===== панель «Рисовать» 2026 ===== */
+#dbar{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:8px;padding:8px 8px 10px;background:var(--pn)}
+#dbar .drow{padding:0;margin:0;border:0;justify-content:flex-start;gap:6px;min-height:0}
+#dbar .dtools{padding:1px 0 2px}
+#dbar .dt{width:52px;min-width:52px;height:52px;padding:6px 2px 4px;gap:4px;justify-content:center;border:1px solid var(--ln);border-radius:13px;background:var(--cd);color:#c9d0de;font-size:inherit}
+#dbar .dt small{font-size:9.5px;font-weight:600;margin:0;color:var(--mu);max-width:50px}
+#dbar .dt.on{background:var(--acs);border-color:rgba(76,125,255,.65);color:#d6e1ff;box-shadow:0 0 0 1px rgba(76,125,255,.25),0 4px 14px rgba(76,125,255,.25)}
+#dbar .dt.on small{color:#b6c9ff}
+#dbar .dt.lg{color:#2fe39a}#dbar .dt.sh{color:#ff6b80}
+#dbar .dsep{display:block;flex:none;width:1px;height:32px;background:var(--ln2);margin:0 3px;align-self:center}
+#dbar .dc{width:26px;height:26px;min-width:26px;border-radius:50%;border:2px solid var(--pn);box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+#dbar .dc.on{box-shadow:0 0 0 2px #fff;transform:scale(1.05)}
+#dbar .dw{display:flex;flex:none;gap:2px;padding:3px;background:var(--cd);border:1px solid var(--ln);border-radius:12px}
+#dbar .dw button{width:30px;height:30px;padding:0;border:0;border-radius:9px;background:transparent;display:flex;align-items:center;justify-content:center}
+#dbar .dw button i{display:block;width:18px;border-radius:3px;background:#aab3c6}
+#dbar .dw button.on{background:var(--ac)}#dbar .dw button.on i{background:#fff}
+#dbar .db{height:38px;min-width:40px;padding:0 11px;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--ln);border-radius:12px;background:var(--cd);color:#c9d0de;font-size:12.5px;font-weight:600;white-space:nowrap}
+#dbar .db.on{background:var(--acs);border-color:rgba(76,125,255,.6);color:#d6e1ff}
+#dbar .db:disabled{opacity:.35}
+#dbar .db.warn{color:#ff7d8f}#dbar .db.warn.arm{background:rgba(255,77,103,.16);border-color:rgba(255,77,103,.6)}
+#dbar .dfill{flex:1}
+#dbar #dtxt{flex:1;width:auto;min-width:0;height:42px;padding:0 12px;border-radius:12px;font-size:15px}
+#dbar .dpos{font-size:12px;color:var(--mu);gap:6px}#dbar .dpos input{width:84px;height:36px;font-size:14px}
+#dbar .dhint{display:flex;align-items:center;gap:8px;flex-basis:auto;padding:6px 6px 6px 10px;border-radius:12px;background:rgba(255,213,79,.07);border:1px solid rgba(255,213,79,.25);color:#ffe08a;font-size:12px;line-height:1.35}
+#dbar .dhint span{flex:1}#dbar .dhint .dcan{flex:none;height:30px;padding:0 10px;border-radius:9px;font-size:12px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#e8ebf1}
+#dctx{gap:2px;padding:4px;background:rgba(18,23,34,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--ln2);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+#dctx button{width:38px;height:36px;border-radius:10px;color:#c9d0de}
+#dctx button.on{background:var(--acs);color:#ffd54f}
+#dctx button.dl{color:#ff7d8f}
 #bar .tl{border-color:var(--ln);border-radius:12px}
 </style></head><body>
 <div id="bub">
@@ -3056,6 +3085,7 @@ function draw0(){
 }
 /* ---------- инструменты рисования (как в TradingView) ---------- */
 const TOOLS=[['cur','↖','Курсор'],['tl','╱','Линия тренда'],['ray','↗','Луч'],['hl','―','Горизонтальная линия'],['vl','│','Вертикальная линия'],['ch','▱','Параллельный канал'],['rect','▭','Прямоугольник'],['tri','△','Треугольник'],['fib','Fib','Фибоначчи'],['long','⬆','Long позиция'],['short','⬇','Short позиция'],['txt','T','Текст'],['ruler','📏','Линейка']];
+const DIC={cur:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7.5-6.2 1.7L10 18.5z" fill="currentColor" fill-opacity=".18"/></svg>',tl:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L18 6"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="5" r="1.8"/></svg>',ray:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L20 4"/><path d="M14 4h6v6"/><circle cx="5" cy="19" r="1.8"/></svg>',hl:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><circle cx="12" cy="12" r="1.8"/></svg>',vl:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><circle cx="12" cy="12" r="1.8"/></svg>',ch:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14L15 4M9 20L21 10"/><path d="M3 14l6 6M15 4l6 6" stroke-opacity=".35"/></svg>',rect:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="1.5" fill="currentColor" fill-opacity=".15"/></svg>',tri:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l8.5 15h-17z" fill="currentColor" fill-opacity=".15"/></svg>',fib:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 9.5h16M4 13h16M4 19h16"/><path d="M4 9.5h16" stroke-opacity=".4"/></svg>',long:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg>',short:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8.5 12.5L12 16l3.5-3.5"/></svg>',txt:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>',ruler:'<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16L16 3l5 5L8 21z"/><path d="M7.5 11.5l2 2M10.5 8.5l2 2M13.5 5.5l2 2"/></svg>'};
 const NPT={long:1,short:1,tl:2,ray:2,hl:1,vl:1,ch:3,rect:2,tri:3,fib:2,txt:1,ruler:2};
 const DCOL=['#2962ff','#ffd54f','#26a69a','#ef5350','#ab47bc','#ff9800','#ffffff'];
 const FIBL=[0,.236,.382,.5,.618,.786,1,1.618];
@@ -3085,8 +3115,11 @@ function pill(lines,x,y,bg,align){ox.font='600 11.5px system-ui';const lh=15,tw=
   ox.fillStyle=bg;ox.beginPath();ox.roundRect?ox.roundRect(px,y-th/2,tw,th,6):ox.rect(px,y-th/2,tw,th);ox.fill();
   ox.fillStyle='#fff';ox.textAlign='left';ox.textBaseline='middle';lines.forEach((t,i)=>ox.fillText(t,px+7,y-th/2+3+lh/2+i*lh));return {x:px,w:tw,h:th}}
 const drKey=()=>'cbDr:'+CM+':'+cur;
-function loadDR(){try{DR=JSON.parse(localStorage.getItem(drKey())||'[]')}catch(e){DR=[]}selD=-1;pend=[];hov=null;ruler=null;renderDBar();if($('#dctx'))ctxShow();if($('#dset'))closeDset()}
-function saveDR(){try{localStorage.setItem(drKey(),JSON.stringify(DR))}catch(e){}}
+/* «Отменить»: перед каждым сохранением запоминаем прошлое состояние (частые правки подряд — один шаг) */
+let drUndo=[],drSaved='[]',drUT=0,drUL=0;
+function loadDR(){try{DR=JSON.parse(localStorage.getItem(drKey())||'[]')}catch(e){DR=[]}drUndo=[];drSaved=JSON.stringify(DR);drUL=DR.length;selD=-1;pend=[];hov=null;ruler=null;renderDBar();if($('#dctx'))ctxShow();if($('#dset'))closeDset()}
+function saveDR(){const j=JSON.stringify(DR);if(j!==drSaved){const now=Date.now();if(now-drUT>700||DR.length!==drUL){drUndo.push(drSaved);if(drUndo.length>40)drUndo.shift()}drUT=now;drUL=DR.length;drSaved=j}try{localStorage.setItem(drKey(),j)}catch(e){}}
+function undoDR(){if(!drUndo.length){toast('Нечего отменять');return}drSaved=drUndo.pop();drUT=0;try{DR=JSON.parse(drSaved)}catch(e){DR=[]}drUL=DR.length;try{localStorage.setItem(drKey(),drSaved)}catch(e){}selD=-1;drag=null;pend=[];hov=null;closeDset();renderDBar();ctxShow()}
 function barSec(){const a=candles,n=a.length;return n>1?a[n-1].t-a[n-2].t:60}
 /* время → x на экране. Библиотека переводит в координату только ЦЕЛЫЙ номер свечи (дробный даёт пусто),
    поэтому дробную позицию считаем сами между соседними свечами — иначе рисунок с другого таймфрейма уезжает в край */
@@ -3123,7 +3156,7 @@ function hitD(x,y){
       if(!posO(d).ext&&Math.hypot(B.x2-x,P[0].y-y)<22)return {i,hp:3};
       const yl=Math.min(P[1].y,P[2].y),yh=Math.max(P[1].y,P[2].y);if(x>=B.x1&&x<=B.x2&&y>=yl&&y<=yh)return {i,hp:-1};continue}
     for(let j=0;j<P.length;j++)if(P[j].x!=null&&P[j].y!=null&&Math.hypot(P[j].x-x,P[j].y-y)<20)return {i,hp:j};
-    if(d.k==='txt'&&P[0].x!=null&&x>=P[0].x-4&&x<=P[0].x+8*(d.txt||'').length+8&&Math.abs(y-P[0].y)<14)return {i,hp:-1};
+    if(d.k==='txt'&&P[0].x!=null){const fs=8+3*(d.w||2);if(x>=P[0].x-6&&x<=P[0].x+fs*.62*(d.txt||'Текст').length+10&&Math.abs(y-P[0].y)<fs*.75+6)return {i,hp:-1}}
     if(dSegs(d,P,w).some(([a,b])=>segD(x,y,a,b)<9))return {i,hp:-1};
   }
   return null;
@@ -3133,8 +3166,9 @@ function finishD(){
   if(tool==='long'||tool==='short'){/* как в TradingView: вход там, где нажали; цель и стоп по волатильности (ATR), их можно тянуть */
     const e=d.p[0],a=atrN(candles,14)||e.v*.01,up=tool==='long',t2=e.t+25*barSec();
     d.p=[e,{t:t2,v:e.v+(up?3:-3)*a},{t:t2,v:e.v-(up?1.5:-1.5)*a}]}
-  if(tool==='txt')d.txt=(($('#dtxt')||{}).value||'Текст').slice(0,80);
+  const wasTxt=tool==='txt';if(wasTxt)d.txt=(($('#dtxt')||{}).value||'Текст').slice(0,80);
   DR.push(d);pend=[];hov=null;selD=DR.length-1;saveDR();tool='cur';renderDBar();ctxShow();
+  if(wasTxt){const i=$('#dtxt');if(i){i.focus();i.select()}}
 }
 {const M=$('#main');
   /* касания по панели рисунка и окну настроек — не график: не снимаем выделение и не рисуем */
@@ -3187,7 +3221,7 @@ function drawD(w,h,right){
       FIBL.forEach((l,i)=>{const y=b.y+(a.y-b.y)*l;if(i<FIBL.length-1){const y2=b.y+(a.y-b.y)*FIBL[i+1];ox.fillStyle=`rgba(${FC[i]},.10)`;ox.fillRect(x0,Math.min(y,y2),right-x0,Math.abs(y2-y))}
         const v=d.p[1].v+(d.p[0].v-d.p[1].v)*l;ox.strokeStyle=`rgb(${FC[i]})`;ox.lineWidth=1;ox.beginPath();ox.moveTo(x0,y);ox.lineTo(right,y);ox.stroke();ox.fillStyle=`rgb(${FC[i]})`;ox.fillText(l+' ('+v.toFixed(prec)+')',x0+4,y-8)});ox.strokeStyle=d.c}
     if(d.k==='hl'){const t=d.p[0].v.toFixed(prec),tw=ox.measureText(t).width+10;ox.fillRect(right-tw,a.y-9,tw,18);ox.fillStyle='#000';ox.fillText(t,right-tw+5,a.y)}
-    if(d.k==='txt'){ox.font='600 14px system-ui';ox.fillText(d.txt||'Текст',a.x,a.y)}
+    if(d.k==='txt'){const fs=8+3*(d.w||2),t=d.txt||'Текст';ox.font='700 '+fs+'px system-ui';ox.lineWidth=3;ox.strokeStyle='rgba(0,0,0,.55)';ox.lineJoin='round';ox.strokeText(t,a.x,a.y);ox.fillStyle=d.c;ox.fillText(t,a.x,a.y);ox.strokeStyle=d.c}
     if(sel&&!d.lock){ox.fillStyle='#fff';ox.strokeStyle=d.c;ox.lineWidth=2;P.forEach(p=>{ox.beginPath();ox.arc(p.x,p.y,7,0,6.2832);ox.fill();ox.stroke()})}
     if(sel&&d.lock){ox.font='13px system-ui';ox.textAlign='center';ox.textBaseline='middle';P.forEach(p=>ox.fillText('🔒',p.x,p.y))}
     if(d.k==='tl'&&b){const v0=d.p[0].v,v1=d.p[1].v,pc=(v1/v0-1)*100,bars=Math.round((d.p[1].t-d.p[0].t)/barSec());pill([(pc>=0?'+':'')+pc.toFixed(2)+'% · '+bars+' свеч.'],b.x+10,b.y,'rgba(42,46,57,.92)','l')}
@@ -3249,9 +3283,9 @@ function posDraw(d,a,b,c,right,sel){
 /* ---- панель у выбранного рисунка (как в TradingView): закрепить, настройки, цвет, стиль, копия, скрыть, удалить ---- */
 const LSTY=['━','┅','┈'];
 function ctxShow(){const el=$('#dctx'),d=DR[selD];if(!d||selD<0||d.hid||tool!=='cur'){el.style.display='none';return}
-  el.innerHTML='<button data-a="lock" class="'+(d.lock?'on':'')+'" title="Закрепить">'+(d.lock?'🔒':'🔓')+'</button><button data-a="set" title="Настройки">⚙</button>'
+  el.innerHTML='<button data-a="lock" class="'+(d.lock?'on':'')+'" title="Закрепить">'+(d.lock?'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>':'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>')+'</button><button data-a="set" title="Настройки"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>'
     +'<button data-a="col" title="Цвет"><span class="cdot" style="background:'+d.c+'"></span></button>'+(d.k==='long'||d.k==='short'||d.k==='txt'?'':'<button data-a="sty" title="Стиль линии">'+LSTY[d.ls||0]+'</button>')
-    +'<button data-a="dup" title="Копия">⧉</button><button data-a="hid" title="Скрыть">👁</button><button data-a="del" title="Удалить">🗑</button>';
+    +'<button data-a="dup" title="Копия"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button><button data-a="hid" title="Скрыть"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button><button data-a="del" class="dl" title="Удалить"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
   el.style.display='flex';ctxPos()}
 function ctxPos(){const el=$('#dctx'),d=DR[selD];if(!d||el.style.display==='none')return;const P=d.p.map(scr).filter(p=>p.x!=null&&p.y!=null);if(!P.length)return;
   const M=$('#main'),W=M.clientWidth,H=M.clientHeight,ew=el.offsetWidth||260,eh=el.offsetHeight||44;let y=Math.min(...P.map(p=>p.y))-eh-16;if(d.k==='long'||d.k==='short'){const ys=P.map(p=>p.y);y=Math.min(...ys)-eh-34}
@@ -3311,25 +3345,35 @@ $('#dset').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=D
 function renderDBar(){
   const el=$('#dbar');if(!el)return;
   const SH={tl:'Тренд',ray:'Луч',hl:'Гориз.',vl:'Верт.',ch:'Канал',rect:'Прямоуг.',tri:'Треуг.',fib:'Фибо',long:'Лонг',short:'Шорт',txt:'Текст',ruler:'Линейка',cur:'Курсор'};
-  el.innerHTML='<div class="drow">'+TOOLS.map(([k,ic,nm])=>'<button class="dt'+(tool===k?' on':'')+'" data-k="'+k+'" title="'+nm+'">'+ic+'<small>'+(SH[k]||nm)+'</small></button>').join('')+'</div><div class="drow">'+DCOL.map(c=>'<button class="dc'+(c===dcol?' on':'')+'" data-c="'+c+'" style="background:'+c+'"></button>').join('')
-   +'<select id="dwid">'+[1,2,3,4].map(n=>'<option'+(n===dwid?' selected':'')+'>'+n+'</option>').join('')+'</select>'
-   +'<input id="dtxt" placeholder="текст для T" value="'+esc(($('#dtxt')||{}).value||'')+'">'
-   +'<button id="dmag" class="dt'+(POS.mag?' on':'')+'" title="Магнит">🧲<small>Магнит</small></button>'
-   +((tool==='long'||tool==='short'||(selD>=0&&DR[selD]&&/long|short/.test(DR[selD].k)))?(()=>{const d=DR[selD],o=d&&/long|short/.test(d.k)?posO(d):POS;return '<label class="dpos">Вход $<input id="pmar" type="number" min="1" value="'+o.mar+'"></label><label class="dpos">Плечо x<input id="plev" type="number" min="1" max="125" step="1" value="'+o.lev+'"></label>'})():'')
-   +(DR.some(d=>d.hid)?'<button id="dshow">👁 Показать скрытые ('+DR.filter(d=>d.hid).length+')</button>':'')
-   +'<button id="ddel"'+(selD<0?' disabled':'')+'>🗑</button><button id="dclr">Очистить всё</button></div>'
-   +(tool!=='cur'?'<span class="dhint">'+(tool==='long'||tool==='short'?'Нажмите на цену входа — цель и стоп поставятся сами, потом их можно перетащить за точки':tool==='ruler'?'Протяните пальцем по графику':NPT[tool]===1?'Нажмите на график':NPT[tool]===2?'Проведите пальцем от точки к точке':'Проведите линию, затем нажмите третью точку')+'</span>':'');
+  const GR=[['cur'],['tl','ray','hl','vl'],['ch','rect','tri','fib'],['long','short'],['txt','ruler']],NM={};TOOLS.forEach(([k,,nm])=>NM[k]=nm);
+  const sd=selD>=0?DR[selD]:null,isTxt=tool==='txt'||(sd&&sd.k==='txt'),isPos=tool==='long'||tool==='short'||(sd&&/long|short/.test(sd.k)),cw=sd?(sd.w||2):dwid,cc=sd?sd.c:dcol;
+  const tv=($('#dtxt')||{}).value||'',txv=sd&&sd.k==='txt'?(sd.txt==='Текст'&&!tv?'':sd.txt||''):tv;
+  let h='<div class="drow dtools">'+GR.map(g=>g.map(k=>'<button class="dt'+(tool===k?' on':'')+(k==='long'?' lg':k==='short'?' sh':'')+'" data-k="'+k+'" title="'+NM[k]+'">'+DIC[k]+'<small>'+SH[k]+'</small></button>').join('')).join('<i class="dsep"></i>')+'</div>';
+  h+='<div class="drow">'+DCOL.map(c=>'<button class="dc'+(c===cc?' on':'')+'" data-c="'+c+'" style="background:'+c+'" title="Цвет"></button>').join('')
+   +'<i class="dsep"></i><div class="dw" title="'+(isTxt?'Размер текста':'Толщина линии')+'">'+[1,2,3,4].map(n=>'<button data-wd="'+n+'" class="'+(n===cw?'on':'')+'"><i style="height:'+(n+(n>2?1:0))+'px"></i></button>').join('')+'</div></div>';
+  h+='<div class="drow">'
+   +'<button id="dmag" class="db'+(POS.mag?' on':'')+'" title="Магнит: точка прилипает к цене свечи">'+'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/></svg>'+'<span>Магнит</span></button>'
+   +'<button id="dundo" class="db"'+(drUndo.length?'':' disabled')+' title="Отменить">'+'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>'+'<span>Отменить</span></button>'
+   +'<button id="ddel" class="db"'+(selD<0?' disabled':'')+' title="Удалить выбранный">'+'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'+'</button>'
+   +(DR.some(d=>d.hid)?'<button id="dshow" class="db" title="Показать скрытые">'+'<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'+'<span>'+DR.filter(d=>d.hid).length+'</span></button>':'')
+   +'<span class="dfill"></span><button id="dclr" class="db warn"'+(DR.length?'':' disabled')+'>Очистить всё</button></div>';
+  if(isTxt)h+='<div class="drow"><input id="dtxt" placeholder="Текст надписи…" maxlength="80" value="'+esc(txv)+'"></div>';
+  if(isPos){const o=sd&&/long|short/.test(sd.k)?posO(sd):POS;h+='<div class="drow"><label class="dpos">Вход, $<input id="pmar" type="number" min="1" inputmode="decimal" value="'+o.mar+'"></label><label class="dpos">Плечо, x<input id="plev" type="number" min="1" max="125" step="1" inputmode="numeric" value="'+o.lev+'"></label></div>'}
+  if(tool!=='cur')h+='<div class="dhint">'+'<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'+'<span>'+(tool==='long'||tool==='short'?'Нажмите на цену входа — цель и стоп поставятся сами, потом их можно перетащить за точки':tool==='ruler'?'Протяните пальцем по графику':tool==='txt'?'Нажмите на график, где поставить надпись, затем введите текст':NPT[tool]===1?'Нажмите на график':NPT[tool]===2?'Проведите пальцем от точки к точке':'Проведите линию, затем нажмите третью точку')+'</span><button class="dcan" data-k="cur">Отмена</button></div>';
+  el.innerHTML=h;
 }
 $('#dbar').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.k){tool=b.dataset.k;pend=[];hov=null;if(tool!=='ruler')ruler=null;renderDBar()}
-  else if(b.dataset.c){dcol=b.dataset.c;if(selD>=0){DR[selD].c=dcol;saveDR()}renderDBar()}
+  else if(b.dataset.c){dcol=b.dataset.c;if(selD>=0){DR[selD].c=dcol;saveDR();ctxShow()}renderDBar()}
   else if(b.id==='dshow'){DR.forEach(d=>delete d.hid);saveDR();renderDBar()}
-  else if(b.id==='dmag'){POS.mag=!POS.mag;savePos();renderDBar()}
+  else if(b.id==='dmag'){POS.mag=!POS.mag;savePos();renderDBar();toast(POS.mag?'🧲 Магнит включён: точки прилипают к ценам свечей':'Магнит выключен')}
+  else if(b.id==='dundo'){undoDR()}
+  else if(b.dataset.wd){dwid=+b.dataset.wd;if(selD>=0){DR[selD].w=dwid;saveDR()}renderDBar()}
   else if(b.id==='ddel'){if(selD>=0){DR.splice(selD,1);selD=-1;saveDR();renderDBar()}}
-  else if(b.id==='dclr'){if(!DR.length)return;if(b.dataset.ok){DR=[];selD=-1;saveDR();renderDBar()}else{b.dataset.ok=1;b.textContent='Точно? Нажмите ещё раз';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Очистить всё'}},3000)}}};
+  else if(b.id==='dclr'){if(!DR.length)return;if(b.dataset.ok){DR=[];selD=-1;saveDR();renderDBar()}else{b.dataset.ok=1;b.textContent='Точно? Ещё раз';b.classList.add('arm');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Очистить всё';b.classList.remove('arm')}},3000)}}};
 $('#dbar').onchange=e=>{if(e.target.id==='pmar'||e.target.id==='plev'){let v=+e.target.value;const k=e.target.id==='pmar'?'mar':'lev';if(k==='lev')v=Math.max(1,Math.min(125,Math.round(v)));if(v>0){POS[k]=v;POS.smode='mar';savePos();const d=DR[selD];if(d&&/long|short/.test(d.k)){d.o=Object.assign(d.o||{},{[k]:v,smode:'mar'});saveDR()}}return}
   if(e.target.id==='dwid'){dwid=+e.target.value;if(selD>=0){DR[selD].w=dwid;saveDR()}}};
-$('#dbar').oninput=e=>{if(e.target.id==='dtxt'&&selD>=0&&DR[selD].k==='txt'){DR[selD].txt=e.target.value.slice(0,80);saveDR()}};
+$('#dbar').oninput=e=>{if(e.target.id==='dtxt'&&selD>=0&&DR[selD].k==='txt'){DR[selD].txt=e.target.value.slice(0,80)||'Текст';saveDR()}};
 $('#drb').onclick=()=>{const v=$('#dbar').style.display!=='flex';$('#dbar').style.display=v?'flex':'none';$('#drb').classList.toggle('on',v);if(!v){tool='cur';pend=[];ruler=null}renderDBar()};
 
 /* ---------- индикаторы ---------- */
