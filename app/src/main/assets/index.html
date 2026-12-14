@@ -19,10 +19,12 @@
     if(busy)return;busy=true;
     try{
       m=String(m==null?'':m).slice(0,500);s=s?String(s).slice(0,2000):'';
+      /* сеть: одинаковые адреса с разными монетами/параметрами считаем одной ошибкой (×N), полный адрес — в подробностях */
+      if(k==='net'){var q=m.match(/https?:\/\/[^\s?]+\?\S+/);if(q){s=s||'Пример: '+q[0];m=m.replace(/\?\S*/,'')}}
       var where='';try{where=ctx||(window.cbErrCtx?String(window.cbErrCtx()):'')}catch(e){}
-      var now=Date.now(),key=k+'|'+m+'|'+(s.split('\n')[0]||''),i,e=null;
+      var now=Date.now(),key=k+'|'+m+'|'+(k==='net'?'':(s.split('\n')[0]||'')),i,e=null;
       for(i=L.length-1;i>=0&&i>=L.length-80;i--)if(L[i].key===key){e=L[i];break}
-      if(e){e.n++;e.l=now;if(where)e.w=where;if(i!==L.length-1){L.splice(i,1);L.push(e)}}
+      if(e){e.n++;e.l=now;if(where)e.w=where;if(k==='net'&&s)e.s=s;if(i!==L.length-1){L.splice(i,1);L.push(e)}}
       else{e={key:key,k:k,m:m,s:s,w:where,t:now,l:now,n:1,p:plat()};L.push(e);if(L.length>MAX)L.splice(0,L.length-MAX)}
       sched(k==='js'||k==='native');
       for(var j=0;j<subs.length;j++)try{subs[j](e)}catch(_){}
@@ -51,6 +53,7 @@
   /* сеть: ошибки fetch и HTTP 4xx/5xx (кроме отмены по таймауту — это нормальный переход на запасной сервер) */
   if(window.fetch){var F=window.fetch;window.fetch=function(u,o){
     var url=short(u&&u.url||u);
+    if(o&&o.cbQ)return F.apply(this,arguments);   /* запасные адреса: их сбои не пишем, итог пишет сам запрос */
     return F.apply(this,arguments).then(function(r){if(r&&r.status>=400&&cbErr.net())add('net','HTTP '+r.status+' — '+url);return r},
       function(e){if(cbErr.net()&&!(e&&e.name==='AbortError'))add('net',str(e)+' — '+url);throw e});
   }}
@@ -481,36 +484,78 @@ async function viaWsF(path){
 async function bj(path){
   if(!useWs){
     for(let i=0;i<HOSTS.length;i++){const h=(hi+i)%HOSTS.length;
-      let r=null;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);r=await fetch(HOSTS[h][0]+path,{signal:c.signal});clearTimeout(t)}catch(e){r=null}
+      let r=null;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),5000);r=await fetch(HOSTS[h][0]+path,{signal:c.signal,cbQ:1});clearTimeout(t)}catch(e){r=null}
       if(r&&r.ok){hi=h;return await r.json()}
       if(r&&r.status>=400&&r.status<500&&r.status!==403&&r.status!==418&&r.status!==429){hi=h;throw new Error('http '+r.status)}}
     useWs=true;
   }
-  try{return await viaWs(path)}catch(e){const t=String(e&&e.message||'');throw new Error(/ws 4\d\d/.test(t)?'http 400 '+t:'net')}
+  try{return await viaWs(path)}catch(e){const t=String(e&&e.message||'');if(window.cbErr&&!/ws 4\d\d/.test(t))cbErr.add('net','Binance спот: данные не получены (REST и запасной путь) — https://api.binance.com'+path);throw new Error(/ws 4\d\d/.test(t)?'http 400 '+t:'net')}
 }
 let fRestBad=0,nHost=null,fProbing=false;
 /* запрос через само приложение (Android): без ограничений браузера, пробует несколько адресов Binance */
 const NR=new Map();let nrN=0;
-window.__nr=(id,code,txt)=>{const p=NR.get(id);if(!p)return;NR.delete(id);clearTimeout(p.t);if(!(code>=200&&code<300)&&window.cbErr&&cbErr.net())cbErr.add('net',(code?'HTTP '+code:'Нет ответа')+' (через приложение) — '+String(p.u||'').slice(0,160),code?'':String(txt||'').slice(0,300));code>=200&&code<300?p.ok(txt):p.no(new Error('http '+code))};
-const nget=(url,ms)=>new Promise((ok,no)=>{const id=++nrN;NR.set(id,{ok,no,u:url,t:setTimeout(()=>{NR.delete(id);no(new Error('timeout'))},ms*2+500)});try{Android.get(id,url,ms)}catch(e){NR.delete(id);no(e)}});
+window.__nr=(id,code,txt)=>{const p=NR.get(id);if(!p)return;NR.delete(id);clearTimeout(p.t);if(!(code>=200&&code<300)&&!p.q&&window.cbErr&&cbErr.net())cbErr.add('net',(code?'HTTP '+code:'Нет ответа')+' (через приложение) — '+String(p.u||'').slice(0,160),code?'':String(txt||'').slice(0,300));code>=200&&code<300?p.ok(txt):p.no(new Error('http '+code))};
+const nget=(url,ms,q)=>new Promise((ok,no)=>{const id=++nrN;NR.set(id,{ok,no,u:url,q,t:setTimeout(()=>{NR.delete(id);no(new Error('timeout'))},ms*2+500)});try{Android.get(id,url,ms)}catch(e){NR.delete(id);no(e)}});
 const HFN=HF.concat(['https://fapi3.binance.com','https://www.binance.com']);
+/* ===== Фьючерсы Binance: бережные запросы =====
+   Раньше каждый запрос шёл сразу на 3 адреса (в приложении — на 5), лимит Binance общий на телефон,
+   поэтому при нагрузке приходил ответ 429 «слишком много запросов». Теперь:
+   — сначала только последний рабочий адрес, следующий — лишь если этот не ответил;
+   — адрес, который не открывается, пропускаем 10 минут;
+   — не больше 6 запросов одновременно;
+   — после 429/418 пауза (сколько просит Binance, минимум 30 сек): данные идут запасным путём, REST не трогаем. */
+const FDEAD={};let fHost=null,f429=0,fRun=0;const FWAIT=[];
+const fLimit=(code,ra)=>{const sec=Math.max(code===418?120:30,+ra||0),was=Date.now()<f429;if(Date.now()+sec*1e3>f429){f429=Date.now()+sec*1e3;if(!was&&window.cbErr)cbErr.add('net','Binance фьючерсы: слишком много запросов (HTTP '+code+') — пауза '+sec+' сек, данные идут запасным путём')}};
+const fSlot=()=>fRun<6?(fRun++,Promise.resolve()):new Promise(r=>FWAIT.push(r));
+const fFree=()=>{const n=FWAIT.shift();n?n():fRun--};
+const fOrder=L=>{const now=Date.now(),a=L.filter(h=>!(FDEAD[h]>now));return (fHost&&a.includes(fHost)?[fHost].concat(a.filter(h=>h!==fHost)):a)};
+async function webF(path){
+  if(Date.now()<f429)throw new Error('limit');   /* ждал в очереди, а за это время пришёл 429 */
+  let any=0,allNet=1;
+  for(const h of fOrder(HF)){any=1;
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);let r=null;
+    try{r=await fetch(h+path,{signal:c.signal,cbQ:1})}catch(e){r=null}finally{clearTimeout(t)}
+    if(!r){FDEAD[h]=Date.now()+6e5;continue}
+    allNet=0;
+    if(r.status===429||r.status===418){fLimit(r.status,r.headers.get('Retry-After'));throw new Error('limit')}
+    if(!r.ok){if(r.status>=400&&r.status<500)throw new Error('http '+r.status);continue}
+    fHost=h;return await r.json();
+  }
+  if(any&&allNet)HF.forEach(h=>delete FDEAD[h]);   /* не открылся ни один — значит, нет интернета, адреса не виноваты */
+  throw new Error('net');
+}
 async function nativeF(path){
   if(!(window.Android&&Android.get))throw new Error('no native');
-  if(nHost)try{return JSON.parse(await nget(nHost+path,3500))}catch(e){nHost=null}
-  return await Promise.any(HFN.map(async h=>{const r=JSON.parse(await nget(h+path,4000));if(r&&r.code&&r.msg)throw new Error(r.msg);if(!nHost)nHost=h;return r}));
+  if(Date.now()<f429)throw new Error('limit');
+  let ok=0;const L=nHost?[nHost].concat(HFN.filter(h=>h!==nHost)):HFN;
+  for(const h of L){
+    if(FDEAD['n'+h]>Date.now()&&h!==L[L.length-1])continue;
+    try{const r=JSON.parse(await nget(h+path,h===nHost?3500:4000,1));if(r&&r.code&&r.msg)throw new Error(r.msg);nHost=h;return r}
+    catch(e){const m=String(e&&e.message||'');
+      if(/http 4(29|18)/.test(m)){fLimit(+m.slice(5,8));throw new Error('limit')}
+      if(/http 4\d\d/.test(m))throw e;
+      if(nHost===h)nHost=null;if(/http 0|timeout/.test(m))FDEAD['n'+h]=Date.now()+12e4}
+  }
+  HFN.forEach(h=>delete FDEAD['n'+h]);throw new Error('net');
 }
 async function bjf(path,restOnly){
-  const probe=useWsF&&!restOnly&&Date.now()-fRestBad>90000&&!fProbing;   /* раз в 90 сек проверяет только ОДИН запрос */
-  if(!useWsF||restOnly||probe){
-    if(probe)fProbing=true;
-    try{const r=await Promise.any(HF.map(async h=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);try{const r=await fetch(h+path,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}));useWsF=false;return r}
-    catch(e){
-      try{const r=await nativeF(path);useWsF=false;return r}catch(e2){}
-      fRestBad=Date.now();if(restOnly)throw new Error('net');useWsF=true}
-    finally{if(probe)fProbing=false}
-  }
-  else if(/klines|ticker\/24hr/.test(path)&&window.Android&&Android.get){try{return await nativeF(path)}catch(e){}}
-  try{return await viaWsF(path)}catch(e){throw new Error('net')}
+  if(Date.now()<f429&&!restOnly){try{return await viaWsF(path)}catch(e){throw new Error('net')}}
+  await fSlot();
+  try{
+    const probe=useWsF&&!restOnly&&Date.now()-fRestBad>90000&&!fProbing;   /* раз в 90 сек проверяет только ОДИН запрос */
+    if(!useWsF||restOnly||probe){
+      if(probe)fProbing=true;
+      try{const r=await webF(path);useWsF=false;return r}
+      catch(e){
+        if(/^http/.test(e.message))throw e;
+        if(e.message!=='limit')try{const r=await nativeF(path);useWsF=false;return r}catch(e2){if(/^http/.test(e2.message))throw e2}
+        if(Date.now()>=f429){fRestBad=Date.now();useWsF=true}
+        if(restOnly){if(window.cbErr)cbErr.add('net','Binance фьючерсы: нет ответа — https://fapi.binance.com'+path);throw new Error('net')}}
+      finally{if(probe)fProbing=false}
+    }
+    else if(/klines|ticker\/24hr/.test(path)&&window.Android&&Android.get){try{return await nativeF(path)}catch(e){}}
+  }finally{fFree()}
+  try{return await viaWsF(path)}catch(e){if(window.cbErr&&!/spot (stale|!=fut)/.test(e&&e.message))cbErr.add('net','Binance фьючерсы: данные не получены (REST и запасной путь) — https://fapi.binance.com'+path);throw new Error('net')}
 }
 const apiKB=(m,sym,iv,lim,end)=>{const e=end?'&endTime='+end:'';return m==='fut'?bjf(`/fapi/v1/klines?symbol=${sym}&interval=${iv}&limit=${lim}${e}`):bj(`/api/v3/klines?symbol=${sym}&interval=${iv}&limit=${lim}${e}`)};
 /* длинная история: несколько запросов по 1000 свечей назад во времени */
