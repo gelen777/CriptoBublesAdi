@@ -468,6 +468,8 @@ body.th2 #bw{background:#000}
 #dbar .dpos{font-size:12px;color:var(--mu);gap:6px}#dbar .dpos input{width:84px;height:36px;font-size:14px}
 #dbar .dhint{display:flex;align-items:center;gap:8px;flex-basis:auto;padding:6px 6px 6px 10px;border-radius:12px;background:rgba(255,213,79,.07);border:1px solid rgba(255,213,79,.25);color:#ffe08a;font-size:12px;line-height:1.35}
 #dbar .dhint span{flex:1}#dbar .dhint .dcan{flex:none;height:30px;padding:0 10px;border-radius:9px;font-size:12px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#e8ebf1}
+#dset .bnn{background:rgba(240,185,11,.1);border:1px solid rgba(240,185,11,.35);border-radius:10px;padding:8px 10px;margin:4px 0 8px;font-size:12.5px;line-height:1.45;color:#e8d9a6}
+#dset input[readonly]{opacity:.85}
 /* карточка моей позиции Binance */
 #bpc{position:absolute;left:6px;top:44px;z-index:4;display:none;width:min(340px,calc(100% - 80px));background:rgba(14,18,27,.93);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--ln2);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.4);padding:7px 9px;font-size:12px;color:#d1d4dc;line-height:1.4}
 #bpc .u{color:#0ecb81}#bpc .d{color:#f6465d}#bpc .lq{color:#f0b90b}
@@ -3248,7 +3250,7 @@ const bnaS=(v,d)=>(v>0?'+':v<0?'−':'')+bnaN(Math.abs(v),d==null?2:d);
 const bnaAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<60?m+' мин':m<1440?Math.floor(m/60)+' ч '+(m%60)+' мин':Math.floor(m/1440)+' д '+Math.floor(m%1440/60)+' ч'};
 function bnaOrdKind(o){const t=String(o.orderType||o.type||o.origType||'').toUpperCase();return /TAKE_PROFIT/.test(t)?'tp':/STOP|TRAILING/.test(t)?'sl':t==='LIMIT'?'lim':''}
 const bnaOrdP=o=>+(o.triggerPrice||o.stopPrice||o.activatePrice||o.price)||0;
-function bnaShow(){bnaCard();bnaLines();if(document.getElementById('bnast'))document.getElementById('bnast').innerHTML=bnaStT()}
+function bnaShow(){bnaCard();bnaLines();try{bnaDraw()}catch(e){}if(document.getElementById('bnast'))document.getElementById('bnast').innerHTML=bnaStT()}
 function bnaCard(){const el=$('#bpc');if(!el)return;
   if(!BNA.k||!cur||!EXB()||$('#cv').style.display!=='flex'||S.view==='tv'){if(el.style.display!=='none'){el.style.display='none';BNA.ch='';anLgPos()}return}
   const P=BNA.pos.filter(x=>x.symbol===cur),oth=BNA.pos.filter(x=>x.symbol!==cur);let h='';
@@ -3273,6 +3275,28 @@ function bnaCard(){const el=$('#bpc');if(!el)return;
 $('#bpc').addEventListener('pointerdown',e=>e.stopPropagation(),true);
 $('#bpc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.bp==='tg'){BNA.open=!BNA.open;LS.set('cbBpO',BNA.open);BNA.ch='';bnaCard()}else if(b.dataset.bs){const s=b.dataset.bs;if(!coins.has(s)&&AS.mkt!=='fut')toast('Позиция на фьючерсах — переключитесь на «Фьючерсы»');openChart(s)}};
 /* линии на графике, как в Binance: вход с PnL, ликвидация, TP/SL, лимитные ордера */
+/* реальная позиция Binance → инструмент «Лонг/Шорт» на графике: вход (цена и время открытия), цель = TP, стоп = SL,
+   сумма входа = маржа, плечо и комиссия — как в Binance. Закреплён, обновляется сам, исчезает, когда позиция закрыта.
+   Нет SL → стоп на цене ликвидации; нет TP → цель на том же расстоянии, что и стоп (R/R 1). Пишется без шага «Отменить». */
+function bnaDraw(){if(typeof DR==='undefined'||!cur||!candles.length||$('#cv').style.display!=='flex'||S.view==='tv')return;
+  const P=BNA.k&&EXB()?BNA.pos.filter(x=>x.symbol===cur):[];let ch=0;
+  for(let i=DR.length-1;i>=0;i--){const d=DR[i];if(d.bn&&!P.some(p=>(p.positionSide||'BOTH')===d.bn)){DR.splice(i,1);ch=1;if(selD===i)selD=-1;else if(selD>i)selD--}}
+  const bs=barSec(),tl=candles[candles.length-1].t,tr=BNA.tr[cur];
+  P.forEach(p=>{const amt=+p.positionAmt,L=amt>0,e=+p.entryPrice,lev=+p.leverage||1,not=Math.abs(+p.notional)||Math.abs(amt)*e,
+      mar=p.marginType==='isolated'?(+p.isolatedWallet||not/lev):not/lev,liq=+p.liquidationPrice,side=p.positionSide||'BOTH';
+    if(!(e>0))return;
+    const os=BNA.os===cur?BNA.ord.filter(o=>!o.positionSide||o.positionSide==='BOTH'||o.positionSide===side):[];
+    const tp=os.filter(o=>bnaOrdKind(o)==='tp').map(bnaOrdP).filter(Boolean)[0],sl=os.filter(o=>bnaOrdKind(o)==='sl').map(bnaOrdP).filter(Boolean)[0];
+    const stop=sl||(liq>0?liq:e*(L?.9:1.1)),tgt=tp||Math.max(e*.01,e+(e-stop));
+    let fee=.05;if(tr&&tr.fee&&tr.fee.USDT>0&&not>0){const f=tr.fee.USDT/not*100;if(f>0&&f<1)fee=+f.toFixed(3)}
+    const t0=tr&&tr.t0?Math.floor(tr.t0/1e3/bs)*bs:tl-10*bs,t1=Math.max(tl,t0)+12*bs;
+    const i=DR.findIndex(d=>d.bn===side),old=i>=0?DR[i]:null;
+    const nd={k:L?'long':'short',bn:side,lock:true,c:old?old.c:(L?'#26a69a':'#ef5350'),w:old?old.w:2,p:[{t:t0,v:e},{t:t1,v:tgt},{t:t1,v:stop}],
+      o:Object.assign({},old&&old.o,{smode:'mar',mar:+mar.toFixed(2),lev,fee}),nt:tp?0:1,ns:sl?0:1,lq:liq>0?liq:0};
+    if(old){if(old.hid)nd.hid=true;if(old.ls)nd.ls=old.ls}
+    if(!old){DR.push(nd);ch=1}else if(JSON.stringify(old)!==JSON.stringify(nd)){DR[i]=nd;ch=1}});
+  if(ch){drSaved=JSON.stringify(DR);try{localStorage.setItem(drKey(),drSaved)}catch(e){}
+    if(selD>=0&&DR[selD]&&DR[selD].bn&&$('#dset').style.display==='block')try{dsetRefresh()}catch(e){}}}
 function bnaClr(){if(series)BNA.ln.forEach(l=>{try{series.removePriceLine(l)}catch(e){}});BNA.ln=[];BNA.lsig=''}
 function bnaLines(){if(!series||!cur)return;const want=[];
   if(BNA.k&&EXB()&&$('#cv').style.display==='flex'){
@@ -3384,7 +3408,7 @@ const posO=d=>Object.assign({smode:POS.smode,mar:POS.mar,dep:POS.dep,risk:POS.ri
 function posCalc(d){const o=posO(d),e=d.p[0].v,tp=d.p[1].v,sl=d.p[2].v,lg=d.k==='long',lev=Math.max(1,o.lev||1);let qty;
   if(o.smode==='risk'){const risk=o.rmode==='$'?o.risk:o.dep*o.risk/100;qty=Math.abs(e-sl)>0?risk/Math.abs(e-sl):0}else qty=e>0?o.mar*lev/e:0;
   const notional=qty*e,margin=notional/lev,fee=notional*o.fee/100*2,prof=qty*Math.abs(tp-e)-fee;let loss=qty*Math.abs(e-sl)+fee;const 
-    liq=lev>1?(lg?e*(1-1/lev+.005):e*(1+1/lev-.005)):null,liqFirst=liq!=null&&(lg?liq>=sl:liq<=sl);
+    liq=d.lq>0?d.lq:lev>1?(lg?e*(1-1/lev+.005):e*(1+1/lev-.005)):null,liqFirst=liq!=null&&(lg?liq>=sl:liq<=sl);
   if(liqFirst)loss=margin+fee;   /* ликвидация раньше стопа — теряется вся маржа, не больше */
   return {o,e,tp,sl,qty,notional,fee,prof,loss,margin,lev,liq,liqFirst,roeP:margin>0?prof/margin*100:0,roeL:margin>0?Math.min(100,loss/margin*100):0,rr:loss>0?prof/loss:0}}
 /* магнит: точка прилипает к ближайшей цене свечи (открытие/макс/мин/закрытие), если палец рядом */
@@ -3580,7 +3604,7 @@ $('#dctx').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=D
   if(a==='lock'){d.lock=!d.lock;toast(d.lock?'🔒 Закреплено: не сдвинется случайно':'🔓 Можно двигать')}
   else if(a==='col'){const i=DCOL.indexOf(d.c);d.c=DCOL[(i+1)%DCOL.length]}
   else if(a==='sty'){d.ls=((d.ls||0)+1)%3}
-  else if(a==='dup'){const c=JSON.parse(JSON.stringify(d));const sh=8*barSec();c.p.forEach(q=>q.t+=sh);c.lock=false;DR.push(c);selD=DR.length-1}
+  else if(a==='dup'){const c=JSON.parse(JSON.stringify(d));const sh=8*barSec();c.p.forEach(q=>q.t+=sh);c.lock=false;delete c.bn;delete c.nt;delete c.ns;delete c.lq;DR.push(c);selD=DR.length-1}
   else if(a==='hid'){d.hid=true;selD=-1;toast('👁 Скрыто. Вернуть: «Рисовать» → «Показать скрытые»')}
   else if(a==='del'){DR.splice(selD,1);selD=-1}
   else if(a==='set'){openDset();return}
@@ -3602,6 +3626,7 @@ function openDset(){const d=DR[selD];if(!d)return;const el=$('#dset'),isP=d.k===
   if(!isP&&d.k!=='txt')h+='<div class="row" style="margin-top:8px"><div class="seg">'+[1,2,3,4].map(n=>'<button data-wd="'+n+'" class="'+((d.w||2)===n?'on':'')+'">'+n+' px</button>').join('')+'</div><div class="seg">'+LSTY.map((t,i)=>'<button data-ls="'+i+'" class="'+((d.ls||0)===i?'on':'')+'">'+t+'</button>').join('')+'</div></div>';
   h+='<div class="row" style="margin-top:12px"><label class="ck"><input type="checkbox" data-lk="1"'+(d.lock?' checked':'')+'> 🔒 Закрепить (нельзя сдвинуть)</label></div>';
   if(isP)h+='<div class="row" style="margin-top:10px"><button class="sb" data-def="1">Сделать эти деньги/вид по умолчанию</button></div>';
+  if(d.bn)h=h.replace('<div class="h">Цены</div>','<div class="bnn">🔗 <b>Позиция из Binance</b> — вход, TP/SL, маржа, плечо и комиссия обновляются сами.'+(d.ns?' SL не выставлен — стоп показан на цене ликвидации.':'')+(d.nt?' TP не выставлен — цель для примера (R/R 1).':'')+' Чтобы спланировать свою — нажмите «Копия».</div><div class="h">Цены</div>').replace(/ data-f="/g,' readonly data-f="').replace(/ data-o="(mar|lev|fee)"/g,' readonly data-o="$1"');
   el.innerHTML=h;el.style.display='block'}
 function posSum(K){return '<div class="sum">Маржа <b>'+fmtUsd(K.margin)+'</b> × плечо '+K.lev+' = позиция <b>'+fmtUsd(K.notional)+'</b> ('+(K.qty>=100?K.qty.toFixed(0):K.qty.toPrecision(4))+' монет) · комиссия '+fmtUsd(K.fee)+'<br>Прибыль на цели: <b style="color:#26c68c">+'+fmtUsd(K.prof)+'</b> (+'+K.roeP.toFixed(1)+'% к марже)<br>Убыток на стопе: <b style="color:#ff6b6b">−'+fmtUsd(K.loss)+'</b> (−'+K.roeL.toFixed(1)+'% к марже)'+(K.liq!=null?'<br>Ликвидация: <b style="color:#ff9800">'+K.liq.toFixed(prec)+'</b>'+(K.liqFirst?' — <b style="color:#ff9800">раньше стопа! Уменьшите плечо или поднимите стоп</b>':''):'')+'</div>'}
 /* после изменения поля — обновляем только зависимые поля и итог, НЕ пересоздаём окно:
