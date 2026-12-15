@@ -467,6 +467,25 @@ body.th2 #bw{background:#000}
 #dbar .dpos{font-size:12px;color:var(--mu);gap:6px}#dbar .dpos input{width:84px;height:36px;font-size:14px}
 #dbar .dhint{display:flex;align-items:center;gap:8px;flex-basis:auto;padding:6px 6px 6px 10px;border-radius:12px;background:rgba(255,213,79,.07);border:1px solid rgba(255,213,79,.25);color:#ffe08a;font-size:12px;line-height:1.35}
 #dbar .dhint span{flex:1}#dbar .dhint .dcan{flex:none;height:30px;padding:0 10px;border-radius:9px;font-size:12px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#e8ebf1}
+/* карточка моей позиции Binance */
+#bpc{position:absolute;left:6px;top:44px;z-index:4;display:none;width:min(340px,calc(100% - 80px));background:rgba(14,18,27,.93);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--ln2);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.4);padding:7px 9px;font-size:12px;color:#d1d4dc;line-height:1.4}
+#bpc .u{color:#0ecb81}#bpc .d{color:#f6465d}#bpc .lq{color:#f0b90b}
+#bpc .bpp+.bpp{border-top:1px solid rgba(255,255,255,.07);margin-top:6px;padding-top:6px}
+#bpc .bph{display:flex;align-items:center;gap:5px;min-width:0}#bpc .bph b{font-size:13px;white-space:nowrap}#bpc .bpf{flex:1}
+#bpc .bpd{font-style:normal;font-weight:800;font-size:11px;padding:1px 6px;border-radius:5px;color:#fff}#bpc .bpd.u{background:#0ecb81;color:#06140d}#bpc .bpd.d{background:#f6465d}
+#bpc .bpt{font-size:10.5px;color:#aab3c6;background:rgba(255,255,255,.07);border-radius:5px;padding:1px 5px;white-space:nowrap}
+#bpc .bpe{color:#f6465d;font-size:11.5px}
+#bpc button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:7px;padding:2px 7px;font-size:12px;min-width:26px}
+#bpc .bpr2{display:flex;justify-content:space-between;margin-top:5px}#bpc .bpr2 b{display:block;font-size:17px;font-weight:800;letter-spacing:-.2px}
+#bpc small{display:block;color:#8b93a7;font-size:10.5px}
+#bpc .bpg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px 8px;margin-top:6px}#bpc .bpg>div:nth-child(3n){text-align:right}#bpc .bpg>div:nth-child(3n+2){text-align:center}#bpc .bpg span{font-weight:600;font-size:12px}
+#bpc .bpx{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:5px;font-size:11.5px;color:#aab3c6}
+#bpc .bpo{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;color:#8b93a7;font-size:11px}#bpc .bpo button{font-size:11px;padding:2px 6px}
+#main.drw #bpc{left:62px}
+/* формы аккаунта и ключей в настройках */
+#spanel .acf{flex-direction:column;align-items:stretch;gap:8px}#spanel .ach{font-size:12.5px;color:#8b93a7;line-height:1.45}
+#spanel .acf input{background:#0d1118;border:1px solid var(--ln2);border-radius:10px;color:#e8ebf1;padding:11px 12px;font-size:14px;width:100%;box-sizing:border-box}
+#spanel .acb{display:flex;gap:8px}#spanel .acb button{flex:1}#spanel .acl{background:none!important;border:0!important;color:#8b93a7!important;font-size:12.5px;padding:2px!important}
 /* плитки инструментов графика: все видны без прокрутки */
 #bar .r3{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;overflow:visible}
 #bar .r3 .tlw{position:relative;display:flex;min-width:0}
@@ -587,7 +606,7 @@ body.th2 #bw{background:#000}
       <button id="tpos">Таблицу вправо</button>
     </div>
   </div>
-  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dbar"></div><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="anc"></div><div id="whc"></div><div id="ptc"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
+  <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dbar"></div><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="anc"></div><div id="bpc"></div><div id="whc"></div><div id="ptc"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
   <div id="cmpdiv"><i></i></div><div id="cmpp"><div class="cmpbar"><b id="cmpt"></b><button id="cmpchg">⇆ Другая</button><button id="cmpbig">⤢</button><button id="cmpopen">Открыть</button><button id="cmpclose">✕</button></div><div id="cmpc"></div></div>
 </div>
 <script>
@@ -883,6 +902,51 @@ function fit(){const r=$('#bw');W=r.clientWidth||innerWidth;H=r.clientHeight||in
 addEventListener('resize',fit);try{new ResizeObserver(fit).observe($('#bw'))}catch(e){}fit();
 
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* ===== Аккаунт: одни и те же данные на телефоне и компьютере (Firebase: вход по почте + база) =====
+   Передаётся всё, что приложение хранит под ключами cb* (избранное, списки, рисунки, настройки),
+   кроме кэша, журнала ошибок и ключей Binance. У каждого ключа — время изменения: побеждает более новое. */
+const SYCF={key:'',db:''};
+const SYX=/^(cbErrLog|cbErrSeen|cbErrNet|cbRf|cbSpotSyms|cbWhL|cbWhS|cbWhEv|cbTr|cbNav|cbK|cbN|cbAcc|cbSyM|cbBnKey|cbXcs_.*)$/;
+const synOk=k=>typeof k==='string'&&k.slice(0,2)==='cb'&&!SYX.test(k);
+var SYN={a:LS.get('cbAcc',null),m:LS.get('cbSyM',{}),ap:0,pT:0,mT:0,busy:0,last:0,err:'',again:0};
+(function(){const P=Storage.prototype,si=P.setItem,ri=P.removeItem;
+  P.setItem=function(k,v){if(this===window.localStorage&&!SYN.ap&&synOk(k)){let o=null;try{o=this.getItem(k)}catch(e){}if(o!==String(v)){SYN.m[k]=Date.now();synDirty()}}return si.call(this,k,v)};
+  P.removeItem=function(k){if(this===window.localStorage&&!SYN.ap&&synOk(k)){let o=null;try{o=this.getItem(k)}catch(e){}if(o!==null){SYN.m[k]=Date.now();synDirty()}}return ri.call(this,k)};
+})();
+function synDirty(){clearTimeout(SYN.mT);SYN.mT=setTimeout(()=>LS.set('cbSyM',SYN.m),400);if(SYN.a){clearTimeout(SYN.pT);SYN.pT=setTimeout(()=>synRun(),3000)}}
+function synErrT(m){m=String(m||'');return /EMAIL_EXISTS/.test(m)?'Такая почта уже зарегистрирована — нажмите «Войти»':/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m)?'Неверная почта или пароль':/WEAK_PASSWORD/.test(m)?'Пароль слишком простой — нужно минимум 6 символов':/INVALID_EMAIL|MISSING_EMAIL/.test(m)?'Неверный адрес почты':/MISSING_PASSWORD/.test(m)?'Введите пароль':/TOO_MANY/.test(m)?'Слишком много попыток — подождите немного':/OPERATION_NOT_ALLOWED/.test(m)?'Вход по почте не включён в Firebase':m}
+async function synAuth(path,body){let r;try{r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+path+'?key='+SYCF.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cbQ:1})}catch(e){throw new Error('Нет связи с сервером аккаунта')}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(synErrT(j.error&&j.error.message||'HTTP '+r.status));return j}
+async function synTok(){const a=SYN.a;if(!a)throw new Error('Вы не вошли');if(Date.now()<a.exp-6e4)return a.it;let r;
+  try{r=await fetch('https://securetoken.googleapis.com/v1/token?key='+SYCF.key,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.rt),cbQ:1})}catch(e){throw new Error('Нет связи с сервером аккаунта')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(JSON.stringify(j))){synOut();throw new Error('Вход устарел — войдите снова')}throw new Error('Сервер аккаунта не ответил')}
+  a.it=j.id_token;a.rt=j.refresh_token;a.exp=Date.now()+(+j.expires_in||3600)*1e3;LS.set('cbAcc',a);return a.it}
+async function synLogin(email,pass,isNew){const j=await synAuth(isNew?'signUp':'signInWithPassword',{email,password:pass,returnSecureToken:true});
+  SYN.a={e:j.email||email,u:j.localId,it:j.idToken,rt:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1e3};LS.set('cbAcc',SYN.a);await synRun()}
+function synOut(){SYN.a=null;SYN.err='';try{localStorage.removeItem('cbAcc')}catch(e){}}
+const synUrl=t=>SYCF.db.replace(/\/+$/,'')+'/u/'+SYN.a.u+'.json?auth='+encodeURIComponent(t);
+async function synRun(){if(!SYN.a||!SYCF.key)return;if(SYN.busy){SYN.again=1;return}SYN.busy=1;clearTimeout(SYN.pT);SYN.pT=0;synUI();let got=0;
+  try{const t=await synTok();let r;try{r=await fetch(synUrl(t),{cbQ:1})}catch(e){throw new Error('Нет связи с сервером')}
+    if(!r.ok)throw new Error(r.status===401||r.status===403?'База не пускает — проверьте правила Firebase':'Сервер: HTTP '+r.status);
+    const R=await r.json().catch(()=>null);let rem={d:{},m:{}};if(R&&R.b){try{rem=JSON.parse(R.b)}catch(e){}}rem.d=rem.d||{};rem.m=rem.m||{};
+    const out={d:{},m:{}},keys=new Set(Object.keys(rem.d));let push=!(R&&R.b);
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(synOk(k))keys.add(k)}Object.keys(SYN.m).forEach(k=>{if(synOk(k))keys.add(k)});
+    SYN.ap=1;try{keys.forEach(k=>{const lv=localStorage.getItem(k),lt=SYN.m[k]||(lv!=null?1:0),rt=rem.m[k]||0,rv=k in rem.d?rem.d[k]:undefined;
+      if(rv!==undefined&&rt>lt){if(rv!==lv){if(rv===null)localStorage.removeItem(k);else localStorage.setItem(k,rv);got++}SYN.m[k]=rt;out.d[k]=rv;out.m[k]=rt}
+      else{if(lv==null&&!SYN.m[k])return;out.d[k]=lv;out.m[k]=lt;if(rv===undefined||lt>rt||rv!==lv)push=true}})}finally{SYN.ap=0}
+    LS.set('cbSyM',SYN.m);
+    if(push){let p;try{p=await fetch(synUrl(t),{method:'PUT',body:JSON.stringify({b:JSON.stringify(out),t:Date.now()}),cbQ:1})}catch(e){throw new Error('Нет связи с сервером')}if(!p.ok)throw new Error('Не удалось сохранить: HTTP '+p.status)}
+    SYN.last=Date.now();SYN.err=''}catch(e){SYN.err=e.message||String(e)}
+  SYN.busy=0;synUI();
+  if(got){toast('☁ Получены данные с другого устройства — обновляю');setTimeout(()=>{if(window.Android&&Android.reload)Android.reload();else location.reload()},900);return}
+  if(SYN.again){SYN.again=0;setTimeout(synRun,500)}}
+function synStT(){if(!SYN.a)return '';const t=SYN.last?new Date(SYN.last).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+  return '<b>'+esc(SYN.a.e)+'</b><br><small style="color:'+(SYN.err?'#f6465d':'#8b93a7')+'">'+(SYN.busy?'Синхронизация…':SYN.err?'⚠ '+esc(SYN.err):t?'✓ Синхронизировано в '+t:'Ещё не синхронизировано')+'</small>'}
+function synUI(){const el=document.getElementById('synst');if(el)el.innerHTML=synStT()}
+setTimeout(()=>{if(SYN.a)synRun()},1500);
+document.addEventListener('visibilitychange',()=>{if(!SYN.a)return;if(document.hidden){if(SYN.pT){clearTimeout(SYN.pT);SYN.pT=0;synRun()}}else if(Date.now()-SYN.last>2e4)synRun()});
+
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const PER={m1:{l:'1 мин',s:'1m',b:['1m',1],live:1},m5:{l:'5 мин',s:'5m',b:['1m',5],live:1},m15:{l:'15 мин',s:'15m',b:['1m',15],live:1},h1:{l:'Час',s:'1H',b:['1m',60],live:1},h4:{l:'4 часа',s:'4H',b:['5m',48],live:1},d1:{l:'День',s:'1D',b:null},w1:{l:'Неделя',s:'1W',b:['1h',168]},mo1:{l:'Месяц',s:'1M',b:['4h',180]},mo3:{l:'3 месяца',s:'3M',b:['1d',90]},y1:{l:'Год',s:'1Y',b:['1d',365]}};
 const SIZES=[['perf','Производительность'],['rank','Рейтинг'],['mcap','Объём рынка'],['vol','24ч Объём']];
@@ -1911,6 +1975,8 @@ function renderSet(){
   $('#spanel').innerHTML='<div class="ccH"><button id="sx">←</button><b>Настройки</b></div><div class="pad">'
    +'<div class="row"><span>Цвета</span><select id="scol">'+Object.keys(SCH).map(k=>'<option value="'+k+'"'+(AS.colors===k?' selected':'')+'>'+SCH[k].n+'</option>').join('')+'</select></div>'
    +'<div class="row"><span>Тема</span><span><button class="chip'+(AS.theme===1?' on':'')+'" data-th="1">Тёмная</button> <button class="chip'+(AS.theme===2?' on':'')+'" data-th="2">Чёрная</button></span></div>'
+   +'<div class="h3">Аккаунт · телефон ↔ компьютер</div>'+synSetH()
+   +'<div class="h3">Binance · мои позиции</div>'+bnaSetH()
    +'<div class="h3">Обновление приложения</div><div class="row"><span id="updst">'+(window.Android?(updReady?'Обновление скачано — нажмите «Применить»':'Приложение само проверяет обновления при запуске'):'Доступно в приложении на телефоне')+'</span><span><button id="updchk">🔄 Проверить</button> <button id="updgo" style="'+(updReady?'':'display:none')+'">⬆ Применить</button></span></div>'
    +'<div class="h3">Журнал ошибок</div><div class="row"><span id="elsum">'+elSum()+'</span><button id="elopen">📋 Открыть</button></div>'
    +'<div class="h3">Монеты Binance</div><div class="row"><span>Загрузить свежий список монет спота и фьючерсов — новые сразу появятся в пузырях</span><button id="rfc">🔄 Обновить монеты</button></div><div class="row" style="flex-direction:column;align-items:flex-start;gap:6px"><span>Автообновление списка монет</span><span style="display:flex;gap:6px;flex-wrap:wrap">'+[[0,'Выкл'],[15,'15 мин'],[30,'30 мин'],[60,'1 ч'],[240,'4 ч']].map(([v,l])=>'<button class="chip'+((AS.rfa==null?30:AS.rfa)===v?' on':'')+'" data-rfa="'+v+'">'+l+'</button>').join(' ')+'</span></div><div class="row"><small id="rfst" style="color:#8b93a7">'+(LS.get('cbRf',0)?'Последнее обновление: '+new Date(LS.get('cbRf',0)).toLocaleString('ru-RU'):'Ещё не обновлялось')+' · всего монет сейчас: '+coins.size+'. Чтобы видеть все, выберите «Монет: Все» в настройках пузырей (✎).</small></div>'
@@ -1922,6 +1988,27 @@ function renderSet(){
    +'<div class="h3">Экспорт / импорт</div><textarea id="ex" rows="5" placeholder="Здесь появятся настройки для копирования. Для импорта вставьте их сюда."></textarea>'
    +'<div class="row"><button id="exp">Экспорт настроек + списков</button><button id="imp">Импорт</button></div></div>';
 }
+function synSetH(){
+  if(!SYCF.key)return '<div class="row"><span style="font-size:12.5px;color:#8b93a7">Сервер аккаунта ещё не подключён</span></div>';
+  if(SYN.a)return '<div class="row"><span id="synst">'+synStT()+'</span><span style="display:flex;gap:6px"><button id="synnow" title="Синхронизировать сейчас">🔄</button><button id="synout">Выйти</button></span></div>';
+  return '<div class="row acf"><span class="ach">Войдите в один аккаунт на телефоне и на компьютере — избранное, списки, рисунки и настройки станут одинаковыми и будут обновляться сами.</span>'
+    +'<input id="syne" type="email" placeholder="Почта" autocomplete="email" autocapitalize="off"><input id="synp" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password">'
+    +'<span class="acb"><button id="synin">Войти</button><button id="synreg">Создать аккаунт</button></span><button id="synfg" class="acl">Забыли пароль?</button></div>'}
+function bnaSetH(){
+  if(BNA.k)return '<div class="row"><span id="bnast">'+bnaStT()+'</span><button id="bnaoff">Отключить</button></div>';
+  return '<div class="row acf"><span class="ach">Позиции фьючерсов появятся на графике как в Binance: вход, PnL, ROI, плечо, маржа, ликвидация, TP/SL, комиссии.<br>Binance → Профиль → <b>Управление API</b> → Создать API. Оставьте <b>только «Разрешить чтение»</b> — без торговли и вывода. Ключ хранится только на этом устройстве.</span>'
+    +'<input id="bnak" placeholder="API Key" autocomplete="off" autocapitalize="off" spellcheck="false"><input id="bnas" type="password" placeholder="Secret Key" autocomplete="off" spellcheck="false"><button id="bnaon">Подключить</button></div>'}
+$('#spanel').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const v=id=>(($('#'+id)||{}).value||'').trim();
+  if(b.id==='synin'||b.id==='synreg'){const em=v('syne'),pw=($('#synp')||{}).value||'';if(!em||!pw){toast('Введите почту и пароль');return}
+    b.disabled=true;b.textContent='…';try{await synLogin(em,pw,b.id==='synreg');toast(b.id==='synreg'?'✅ Аккаунт создан. Войдите им же на другом устройстве':'✅ Вы вошли — данные синхронизируются')}catch(x){toast('Аккаунт: '+x.message)}renderSet()}
+  else if(b.id==='synfg'){const em=v('syne');if(!em){toast('Введите почту — пришлём ссылку для нового пароля');return}try{await synAuth('sendOobCode',{requestType:'PASSWORD_RESET',email:em});toast('📧 Письмо для смены пароля отправлено на '+em)}catch(x){toast('Аккаунт: '+x.message)}}
+  else if(b.id==='synnow'){synRun()}
+  else if(b.id==='synout'){synOut();renderSet();toast('Вы вышли из аккаунта. Данные на этом устройстве остались')}
+  else if(b.id==='bnaon'){const a=v('bnak'),sc=v('bnas');if(!a||!sc){toast('Вставьте API Key и Secret Key');return}
+    b.disabled=true;b.textContent='Проверяю…';BNA.k={a,s:sc};try{const p=await bnaReq('/fapi/v2/positionRisk');LS.set('cbBnKey',BNA.k);BNA.pos=p.filter(x=>+x.positionAmt!==0);BNA.err='';bnaWs();bnaPoll(true);toast('✅ Binance подключён · открытых позиций: '+BNA.pos.length)}
+    catch(x){BNA.k=null;toast('Binance: '+x.message)}renderSet()}
+  else if(b.id==='bnaoff'){bnaStop();try{localStorage.removeItem('cbBnKey')}catch(x){}renderSet();toast('Binance отключён, ключ удалён с устройства')}
+});
 function openSet(){renderSet();$('#spanel').style.display='block'}
 $('#bset').onclick=openSet;
 $('#spanel').onclick=e=>{
@@ -2201,7 +2288,7 @@ function legend0(p){
 }
 const MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],p2=n=>String(n).padStart(2,'0');
 async function openChart(sym,view){
-  clrBrkLine();cur=sym;CM=AS.mkt;loadS(sym);if(brkTfNext){S.tf=brkTfNext;brkTfNext=null}if(view)S.view=view;syncUI();$('#bub').style.display='none';$('#cv').style.display='flex';
+  clrBrkLine();bnaClr();BNA.ch='';cur=sym;CM=AS.mkt;if(BNA.k)setTimeout(()=>bnaPoll(true),700);loadS(sym);if(brkTfNext){S.tf=brkTfNext;brkTfNext=null}if(view)S.view=view;syncUI();$('#bub').style.display='none';$('#cv').style.display='flex';
   $('#ttl').innerHTML=esc(sym.replace('USDT','/USDT'))+(CM==='fut'?'<small class="mk">ФЬЮЧ</small>':'<small class="mk">СПОТ</small>');markTf();try{markFav()}catch(e){}
   if(S.view==='tv')S.view='own';setView(S.view);
   if(!chart){
@@ -2730,7 +2817,7 @@ function anCard(){const el=$('#anc'),b=$('#anb');if(b)b.classList.toggle('on',AN
   el.innerHTML=h;el.style.display='block';anLgPos()}
 function anLgPos(){const a=$('#anc'),wc=$('#whc'),c=$('#cmplg'),st=$('#stat');let y=44,last=null;
   /* карточки складываются сверху вниз: анализ → киты → сравнение */
-  [a,wc,$('#ptc')].forEach(el=>{if(el&&el.style.display==='block'){el.style.top=y+'px';y+=el.offsetHeight+4;last=el}});if(c)c.style.top=y+'px';
+  [$('#bpc'),a,wc,$('#ptc')].forEach(el=>{if(el&&el.style.display==='block'){el.style.top=y+'px';y+=el.offsetHeight+4;last=el}});if(c)c.style.top=y+'px';
   /* таблица объёмов не должна прятаться под карточками — сдвигаем её вниз, пока они открыты */
   if(st){st.style.marginTop='0px';if(last&&st.style.display!=='none'){const rs=st.getBoundingClientRect(),ra=last.getBoundingClientRect(),r0=(a&&a.style.display==='block'?a:last).getBoundingClientRect();
     if(rs.left<ra.right&&rs.right>ra.left&&rs.top<ra.bottom&&rs.bottom>r0.top)st.style.marginTop=(ra.bottom-rs.top+6)+'px'}}}
@@ -3082,6 +3169,103 @@ function drawPats(w,h,right){
   /* список фигур теперь в карточке над графиком (ptCard) — подписи больше не налезают на зоны и свечи */
   ox.restore();
 }
+/* ===== Binance: мои позиции на графике (ключ API только для чтения) =====
+   Позиции фьючерсов USDⓈ-M, стопы/тейки и лимитки рисуются как в приложении Binance.
+   Поток событий аккаунта (listenKey) — чтобы новый стоп или сделка появлялись сразу, опрос раз в 3 с — запасной путь. */
+const BNAK=(()=>{const k=[];let n=2;while(k.length<64){let p=1;for(let d=2;d*d<=n;d++)if(n%d===0){p=0;break}if(p){const c=Math.cbrt(n);k.push(Math.floor((c-Math.floor(c))*4294967296)>>>0)}n++}return k})();
+function bnaSha(m){const l=m.length,nb=((l+9+63)>>6)<<6,b=new Uint8Array(nb);b.set(m);b[l]=128;const dv=new DataView(b.buffer);dv.setUint32(nb-4,(l*8)>>>0);dv.setUint32(nb-8,Math.floor(l/536870912));
+  let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const w=new Uint32Array(64),r=(x,n)=>x>>>n|x<<(32-n);
+  for(let o=0;o<nb;o+=64){for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);for(let i=16;i<64;i++){const a=w[i-15],c=w[i-2];w[i]=(w[i-16]+(r(a,7)^r(a,18)^a>>>3)+w[i-7]+(r(c,17)^r(c,19)^c>>>10))>>>0}
+    let [A,B,C,D,E,F,G,H]=h;for(let i=0;i<64;i++){const t1=(H+(r(E,6)^r(E,11)^r(E,25))+((E&F)^(~E&G))+BNAK[i]+w[i])>>>0,t2=((r(A,2)^r(A,13)^r(A,22))+((A&B)^(A&C)^(B&C)))>>>0;H=G;G=F;F=E;E=(D+t1)>>>0;D=C;C=B;B=A;A=(t1+t2)>>>0}
+    h=[A,B,C,D,E,F,G,H].map((v,i)=>(v+h[i])>>>0)}
+  const out=new Uint8Array(32),od=new DataView(out.buffer);h.forEach((v,i)=>od.setUint32(i*4,v));return out}
+function bnaHmac(key,msg){const e=new TextEncoder();let k=e.encode(key);if(k.length>64)k=bnaSha(k);const ip=new Uint8Array(64),op=new Uint8Array(64);for(let i=0;i<64;i++){const x=k[i]||0;ip[i]=x^54;op[i]=x^92}
+  const m=e.encode(msg),a=new Uint8Array(64+m.length);a.set(ip);a.set(m,64);const b=new Uint8Array(96);b.set(op);b.set(bnaSha(a),64);return [...bnaSha(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+var BNA={k:LS.get('cbBnKey',null),pos:[],ord:[],os:'',acc:null,accT:0,tr:{},t:0,off:0,err:'',busy:0,ws:null,wsN:0,lk:'',lkT:0,wT:0,ln:[],lsig:'',open:LS.get('cbBpO',true),ch:''};
+const BNAH='https://fapi.binance.com';
+function bnaErrT(c,m){return c===-2014||c===-2015?'Ключ не подходит: проверьте ключ, галочку «Чтение» и ограничение по IP':c===-1022?'Неверный секретный ключ':c===-1003?'Слишком много запросов — подождите минуту':m||'ошибка'}
+async function bnaReq(path,q,method){const k=BNA.k;if(!k)throw new Error('Binance не подключён');
+  for(let a=0;a<2;a++){const qs=(q?q+'&':'')+'recvWindow=10000&timestamp='+Math.round(Date.now()+BNA.off);let r;
+    try{r=await fetch(BNAH+path+'?'+qs+'&signature='+bnaHmac(k.s,qs),{method:method||'GET',headers:{'X-MBX-APIKEY':k.a},cbQ:1})}catch(e){throw new Error('Нет связи с Binance')}
+    const j=await r.json().catch(()=>({}));
+    if(j&&j.code===-1021&&!a){try{const t=await fetch(BNAH+'/fapi/v1/time',{cbQ:1}).then(x=>x.json());BNA.off=t.serverTime-Date.now()}catch(e){}continue}
+    if(!r.ok||(j&&j.code<0)){const e=new Error(bnaErrT(j&&j.code,j&&j.msg||'HTTP '+r.status));e.code=j&&j.code;throw e}
+    return j}}
+const bnaOnChart=()=>!!(BNA.k&&cur&&EXB()&&$('#cv').style.display==='flex');
+async function bnaPoll(force){if(!BNA.k||BNA.busy)return;if(!force&&Date.now()-BNA.t<2500)return;BNA.busy=1;
+  try{const sym=bnaOnChart()?cur:'';
+    const [p,acc]=await Promise.all([bnaReq('/fapi/v2/positionRisk'),force||Date.now()-BNA.accT>15e3?bnaReq('/fapi/v2/account').catch(()=>null):null]);
+    BNA.pos=(p||[]).filter(x=>+x.positionAmt!==0);
+    if(acc){BNA.acc={mm:+acc.totalMaintMargin||0,mb:+acc.totalMarginBalance||0};BNA.accT=Date.now()}
+    if(sym){const [o,al]=await Promise.all([bnaReq('/fapi/v1/openOrders','symbol='+sym),bnaReq('/fapi/v1/openAlgoOrders','symbol='+sym).catch(()=>[])]);
+      const alL=Array.isArray(al)?al:(al&&(al.orders||al.rows||al.data))||[];
+      BNA.ord=(o||[]).concat(alL.map(x=>Object.assign({},x,{algo:1})));BNA.os=sym;
+      if(BNA.pos.some(x=>x.symbol===sym)&&(force||Date.now()-((BNA.tr[sym]||{}).t||0)>3e4))await bnaTrades(sym).catch(()=>{})}
+    else{BNA.ord=[];BNA.os=''}
+    BNA.err='';BNA.t=Date.now()}catch(e){BNA.err=e.message;BNA.t=Date.now()}
+  BNA.busy=0;bnaShow()}
+/* комиссии и фандинг за текущую позицию: идём по сделкам с конца, пока не наберём весь объём позиции */
+async function bnaTrades(sym){const tr=await bnaReq('/fapi/v1/userTrades','symbol='+sym+'&limit=500');
+  const amt=BNA.pos.filter(x=>x.symbol===sym).reduce((s,x)=>s+(+x.positionAmt),0);let rem=amt,fee={},t0=0;
+  for(let i=(tr||[]).length-1;i>=0;i--){const x=tr[i];rem-=(+x.qty)*(x.side==='BUY'?1:-1);fee[x.commissionAsset]=(fee[x.commissionAsset]||0)+(+x.commission||0);t0=+x.time;if(Math.abs(rem)<=Math.abs(amt)*1e-6)break}
+  let fund=0;if(t0){try{const inc=await bnaReq('/fapi/v1/income','symbol='+sym+'&incomeType=FUNDING_FEE&startTime='+t0+'&limit=1000');fund=(inc||[]).reduce((s,x)=>s+(+x.income||0),0)}catch(e){}}
+  BNA.tr[sym]={fee,fund,t0,t:Date.now()}}
+/* поток событий аккаунта: ордер, сделка, стоп — и сразу перечитываем позиции */
+async function bnaWs(){if(!BNA.k||BNA.ws)return;let lk='';
+  try{const r=await fetch(BNAH+'/fapi/v1/listenKey',{method:'POST',headers:{'X-MBX-APIKEY':BNA.k.a},cbQ:1}).then(x=>x.json());lk=r&&r.listenKey}catch(e){}
+  if(!lk||!BNA.k){setTimeout(bnaWs,6e4);return}BNA.lk=lk;BNA.lkT=Date.now();
+  const urls=['wss://fstream.binance.com/ws/'+lk,'wss://fstream.binance.com/private/ws/'+lk],w=new WebSocket(urls[BNA.wsN++%2]);BNA.ws=w;
+  w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}const ev=m&&m.e||'';if(ev==='listenKeyExpired'){try{w.close()}catch(_){}return}
+    if(/ORDER_TRADE_UPDATE|ACCOUNT_UPDATE|ALGO_UPDATE|STRATEGY_UPDATE|CONDITIONAL/.test(ev)){clearTimeout(BNA.wT);BNA.wT=setTimeout(()=>bnaPoll(true),250)}};
+  w.onopen=()=>{BNA.wsF=0};w.onclose=()=>{if(BNA.ws===w)BNA.ws=null;BNA.wsF=(BNA.wsF||0)+1;if(BNA.k)setTimeout(bnaWs,Math.min(3e5,5e3*Math.pow(2,BNA.wsF-1)))}}
+function bnaStop(){BNA.k=null;BNA.pos=[];BNA.ord=[];BNA.err='';const w=BNA.ws;BNA.ws=null;if(w){w.onclose=null;try{w.close()}catch(e){}}bnaShow()}
+setInterval(()=>{if(BNA.k&&BNA.lk&&Date.now()-BNA.lkT>30*6e4){BNA.lkT=Date.now();fetch(BNAH+'/fapi/v1/listenKey',{method:'PUT',headers:{'X-MBX-APIKEY':BNA.k.a},cbQ:1}).catch(()=>{})}},6e4);
+setInterval(()=>{if(!BNA.k||document.hidden)return;if(bnaOnChart())bnaPoll();else if(Date.now()-BNA.t>3e4)bnaPoll()},3000);
+if(BNA.k){setTimeout(()=>{bnaPoll(true);bnaWs()},2500)}
+/* ---- показ ---- */
+const bnaN=(v,d)=>cm((+v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/,/g,' ').replace('.',','));
+const bnaS=(v,d)=>(v>0?'+':v<0?'−':'')+bnaN(Math.abs(v),d==null?2:d);
+const bnaAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<60?m+' мин':m<1440?Math.floor(m/60)+' ч '+(m%60)+' мин':Math.floor(m/1440)+' д '+Math.floor(m%1440/60)+' ч'};
+function bnaOrdKind(o){const t=String(o.orderType||o.type||o.origType||'').toUpperCase();return /TAKE_PROFIT/.test(t)?'tp':/STOP|TRAILING/.test(t)?'sl':t==='LIMIT'?'lim':''}
+const bnaOrdP=o=>+(o.triggerPrice||o.stopPrice||o.activatePrice||o.price)||0;
+function bnaShow(){bnaCard();bnaLines();if(document.getElementById('bnast'))document.getElementById('bnast').innerHTML=bnaStT()}
+function bnaCard(){const el=$('#bpc');if(!el)return;
+  if(!BNA.k||!cur||!EXB()||$('#cv').style.display!=='flex'||S.view==='tv'){if(el.style.display!=='none'){el.style.display='none';BNA.ch='';anLgPos()}return}
+  const P=BNA.pos.filter(x=>x.symbol===cur),oth=BNA.pos.filter(x=>x.symbol!==cur);let h='';
+  if(BNA.err&&!BNA.pos.length)h='<div class="bph"><b>Binance</b><span class="bpe">⚠ '+esc(BNA.err)+'</span></div>';
+  P.forEach(p=>{const amt=+p.positionAmt,L=amt>0,lev=+p.leverage||1,ent=+p.entryPrice,mk=+p.markPrice,up=+p.unRealizedProfit,not=Math.abs(+p.notional)||Math.abs(amt*mk),
+      iso=p.marginType==='isolated',mar=iso?(+p.isolatedWallet||+p.isolatedMargin||not/lev):not/lev,roi=mar?up/mar*100:0,liq=+p.liquidationPrice,coin=cur.replace(/USDT$|USDC$/,''),
+      mr=!iso&&BNA.acc&&BNA.acc.mb>0?BNA.acc.mm/BNA.acc.mb*100:null,cl=up>=0?'u':'d',
+      os=BNA.os===cur?BNA.ord.filter(o=>(!o.positionSide||o.positionSide==='BOTH'||o.positionSide===p.positionSide)):[],
+      tp=os.filter(o=>bnaOrdKind(o)==='tp').map(bnaOrdP).filter(Boolean),sl=os.filter(o=>bnaOrdKind(o)==='sl').map(bnaOrdP).filter(Boolean),tr=BNA.tr[cur];
+    h+='<div class="bpp"><div class="bph"><i class="bpd '+(L?'u':'d')+'">'+(L?'Лонг':'Шорт')+'</i><b>'+esc(cur)+'</b><span class="bpt">Бессрочный</span><span class="bpt">'+(iso?'Изолир.':'Кросс')+' '+lev+'x</span><span class="bpf"></span><button data-bp="tg">'+(BNA.open?'▴':'▾')+'</button></div>'
+      +'<div class="bpr2"><div><small>Нереализ. PnL (USDT)</small><b class="'+cl+'">'+bnaS(up)+'</b></div><div style="text-align:right"><small>ROI</small><b class="'+cl+'">'+bnaS(roi)+'%</b></div></div>';
+    if(BNA.open){h+='<div class="bpg"><div><small>Размер ('+esc(coin)+')</small><span>'+bnaN(Math.abs(amt),Math.abs(amt)>=100?0:Math.abs(amt)>=1?3:4)+'</span></div><div><small>Маржа (USDT)</small><span>'+bnaN(mar,2)+'</span></div><div><small>Коэф. маржи</small><span>'+(mr==null?'—':bnaN(mr,2)+'%')+'</span></div>'
+        +'<div><small>Цена входа</small><span>'+fPr(ent)+'</span></div><div><small>Цена маркировки</small><span>'+fPr(mk)+'</span></div><div><small>Цена ликв.</small><span class="lq">'+(liq>0?fPr(liq):'—')+'</span></div></div>'
+        +'<div class="bpx"><span>TP/SL: <b class="u">'+(tp.length?tp.map(fPr).join(', '):'—')+'</b> / <b class="d">'+(sl.length?sl.map(fPr).join(', '):'—')+'</b></span>'
+        +(sl.length?'<span>при стопе: <b class="'+((sl[0]-ent)*amt>=0?'u':'d')+'">'+bnaS((sl[0]-ent)*amt)+' USDT</b></span>':'')+'</div>';
+      if(tr){const f=Object.keys(tr.fee).filter(a=>tr.fee[a]).map(a=>'−'+bnaN(tr.fee[a],a==='BNB'?5:3)+' '+a).join(', ');
+        h+='<div class="bpx"><span>Комиссия: '+(f||'0')+'</span><span>Фандинг: <b class="'+(tr.fund>=0?'u':'d')+'">'+bnaS(tr.fund,3)+'</b></span>'+(tr.t0?'<span>Открыта '+bnaAgo(tr.t0)+' назад</span>':'')+'</div>'}}
+    h+='</div>'});
+  if(oth.length)h+='<div class="bpo">Ещё позиции: '+oth.slice(0,6).map(p=>{const up=+p.unRealizedProfit;return '<button data-bs="'+esc(p.symbol)+'">'+(+p.positionAmt>0?'▲':'▼')+' '+esc(p.symbol.replace(/USDT$/,''))+' <b class="'+(up>=0?'u':'d')+'">'+bnaS(up)+'</b></button>'}).join('')+'</div>';
+  if(!h){if(el.style.display!=='none'){el.style.display='none';BNA.ch='';anLgPos()}return}
+  if(h!==BNA.ch){BNA.ch=h;el.innerHTML=h}if(el.style.display!=='block')el.style.display='block';anLgPos()}
+$('#bpc').addEventListener('pointerdown',e=>e.stopPropagation(),true);
+$('#bpc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.bp==='tg'){BNA.open=!BNA.open;LS.set('cbBpO',BNA.open);BNA.ch='';bnaCard()}else if(b.dataset.bs){const s=b.dataset.bs;if(!coins.has(s)&&AS.mkt!=='fut')toast('Позиция на фьючерсах — переключитесь на «Фьючерсы»');openChart(s)}};
+/* линии на графике, как в Binance: вход с PnL, ликвидация, TP/SL, лимитные ордера */
+function bnaClr(){if(series)BNA.ln.forEach(l=>{try{series.removePriceLine(l)}catch(e){}});BNA.ln=[];BNA.lsig=''}
+function bnaLines(){if(!series||!cur)return;const want=[];
+  if(BNA.k&&EXB()&&$('#cv').style.display==='flex'){
+    BNA.pos.filter(x=>x.symbol===cur).forEach(p=>{const amt=+p.positionAmt,L=amt>0,lev=+p.leverage||1,up=+p.unRealizedProfit,not=Math.abs(+p.notional)||0,mar=p.marginType==='isolated'?(+p.isolatedWallet||not/lev):not/lev,roi=mar?up/mar*100:0,liq=+p.liquidationPrice;
+      want.push({price:+p.entryPrice,color:up>=0?'#0ecb81':'#f6465d',lineWidth:1,lineStyle:2,title:(L?'Лонг ':'Шорт ')+lev+'x  '+bnaS(up)+' USDT ('+bnaS(roi)+'%)'});
+      if(liq>0)want.push({price:liq,color:'#f0b90b',lineWidth:1,lineStyle:1,title:'Ликв.'})});
+    if(BNA.os===cur)BNA.ord.forEach(o=>{const k=bnaOrdKind(o),pr=bnaOrdP(o);if(!k||!pr)return;const q=+(o.origQty||o.quantity||0);
+      want.push(k==='tp'?{price:pr,color:'#0ecb81',lineWidth:1,lineStyle:0,title:'TP'}:k==='sl'?{price:pr,color:'#f6465d',lineWidth:1,lineStyle:0,title:'SL'}
+        :{price:pr,color:'#8b93a7',lineWidth:1,lineStyle:2,title:'Лимит '+(o.side==='BUY'?'покупка':'продажа')+(q?' '+q:'')})})}
+  const sig=want.map(w=>w.title.split(' ')[0]+'@'+w.price).join('|');
+  if(sig!==BNA.lsig){bnaClr();BNA.lsig=sig;want.forEach(w=>{try{BNA.ln.push(series.createPriceLine(Object.assign({axisLabelVisible:true},w)))}catch(e){}})}
+  else want.forEach((w,i)=>{const l=BNA.ln[i];if(l)try{l.applyOptions({title:w.title,color:w.color})}catch(e){}})}
+function bnaStT(){if(!BNA.k)return '';return '<b>Подключено</b> · ключ …'+esc(String(BNA.k.a).slice(-4))+'<br><small style="color:'+(BNA.err?'#f6465d':'#8b93a7')+'">'+(BNA.err?'⚠ '+esc(BNA.err):BNA.t?'Открытых позиций: '+BNA.pos.length+(BNA.ws&&BNA.ws.readyState===1?' · события в реальном времени':''):'Проверяю…')+'</small>'}
 /* ---- карточка «Фигуры»: свёрнута — одна строка, развёрнута — весь список ---- */
 var PTO=LS.get('cbPtO',false),ptH='';
 function ptCard(){const el=$('#ptc');if(!el)return;
