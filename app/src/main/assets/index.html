@@ -907,7 +907,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
    Передаётся всё, что приложение хранит под ключами cb* (избранное, списки, рисунки, настройки),
    кроме кэша, журнала ошибок и ключей Binance. У каждого ключа — время изменения: побеждает более новое. */
 const SYCF={key:'AIzaSyBTkyHkyDoNw2bCPZeNVcSsqUwfeUbDiKk',db:'https://adi777-b2af8-default-rtdb.firebaseio.com'};   /* проект Firebase «Adi777»: вход по почте + база, правила — каждый видит только /u/<свой id> */
-const SYX=/^(cbErrLog|cbErrSeen|cbErrNet|cbRf|cbSpotSyms|cbWhL|cbWhS|cbWhEv|cbTr|cbNav|cbK|cbN|cbAcc|cbSyM|cbBnKey|cbXcs_.*)$/;
+const SYX=/^(cbErrLog|cbErrSeen|cbErrNet|cbRf|cbSpotSyms|cbWhL|cbWhS|cbWhEv|cbTr|cbNav|cbK|cbN|cbAcc|cbSyM|cbBnKey|cbMkC|cbXcs_.*)$/;
 const synOk=k=>typeof k==='string'&&k.slice(0,2)==='cb'&&!SYX.test(k);
 var SYN={t0:Date.now(),touch:0,a:LS.get('cbAcc',null),m:LS.get('cbSyM',{}),ap:0,pT:0,mT:0,busy:0,last:0,err:'',again:0};
 (function(){const P=Storage.prototype,si=P.setItem,ri=P.removeItem;
@@ -978,15 +978,22 @@ const setH=(el,h)=>{if(el&&el._h!==h){el.innerHTML=h;el._h=h}};
 /* рыночные данные (рейтинг, капитализация, логотипы) */
 let MK={},mkSum=0,mkMax=500,mkLoaded=0;
 function attachMk(c){const m=MK[c.n]||MK[bn(c.n)];if(m){c.mc=m.mc;c.rk=m.rk;c.img=m.img;c.nm=m.name}}
-async function loadMarkets(){
-  try{
-    const all=[];
-    for(const p of [1,2]){const r=await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page='+p);if(!r.ok)break;all.push(...await r.json())}
-    const m={};let sum=0;
-    all.forEach(x=>{const k=String(x.symbol).toUpperCase();sum+=x.market_cap||0;if(!m[k])m[k]={mc:x.market_cap||0,rk:x.market_cap_rank,img:x.image,name:x.name}});
-    if(Object.keys(m).length){MK=m;mkSum=sum;mkMax=Math.max(100,all.length);coins.forEach(attachMk)}
-  }catch(e){}
-  setTimeout(loadMarkets,600000);
+/* капитализация с CoinGecko: сначала обычный запрос, при сбое — через приложение (без ограничений браузера);
+   последний удачный ответ хранится на устройстве; в журнал — только если сайт не ответил 3 раза подряд */
+let mkFail=0;
+async function cgGet(url){try{const r=await fetch(url,{cbQ:1});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+  catch(e){if(window.Android&&Android.get)return JSON.parse(await nget(url,9000,1));throw e}}
+function mkApply(all){const m={};let sum=0;
+  (all||[]).forEach(x=>{const k=String(x.symbol).toUpperCase();sum+=x.market_cap||0;if(!m[k])m[k]={mc:x.market_cap||0,rk:x.market_cap_rank,img:x.image,name:x.name}});
+  if(Object.keys(m).length){MK=m;mkSum=sum;mkMax=Math.max(100,all.length);coins.forEach(attachMk);return true}return false}
+{const c=LS.get('cbMkC',null);if(c&&c.a&&Date.now()-c.t<3*864e5)try{mkApply(c.a)}catch(e){}}
+async function loadMarkets(){let ok=false;
+  try{const all=[];
+    for(const p of [1,2]){let d;try{d=await cgGet('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page='+p)}catch(e){if(p===1)throw e;break}if(!Array.isArray(d))break;all.push(...d)}
+    ok=mkApply(all);if(ok)LS.set('cbMkC',{t:Date.now(),a:all.map(x=>({symbol:x.symbol,market_cap:x.market_cap,market_cap_rank:x.market_cap_rank,image:x.image,name:x.name}))})
+  }catch(e){if(++mkFail===3&&window.cbErr&&cbErr.net())cbErr.add('net','CoinGecko не ответил 3 раза подряд — капитализация монет обновится позже: https://api.coingecko.com/api/v3/coins/markets')}
+  if(ok)mkFail=0;
+  setTimeout(loadMarkets,ok?600000:120000);
 }
 const IMG=new Map();let imgBudget=0;
 /* логотипы: общий список источников (по очереди, пока какой-нибудь не загрузится) */
@@ -1890,7 +1897,7 @@ $('#blist').onclick=e=>{
 const MKT={res:[],t:0,mk:'',busy:false,done:0,tot:0,gen:0,dir:LS.get('cbMktD','all'),tr:null,trT:0};
 const mclamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 async function mktTrend(){if(MKT.tr&&Date.now()-MKT.trT<6e5)return MKT.tr;
-  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);const d=await fetch('https://api.coingecko.com/api/v3/search/trending',{signal:c.signal}).then(r=>r.json());clearTimeout(t);
+  try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);const d=await fetch('https://api.coingecko.com/api/v3/search/trending',{signal:c.signal,cbQ:1}).then(r=>r.json());clearTimeout(t);
     MKT.tr=new Set((d.coins||[]).map(x=>String(x.item&&x.item.symbol||'').toUpperCase()).filter(Boolean))}catch(e){MKT.tr=MKT.tr||new Set()}MKT.trT=Date.now();return MKT.tr}
 function mktNews(s){let v=0,n=0,first=null;const now=Date.now();
   NEWS.forEach(x=>{if(now-x.t>6*36e5||!x.syms.includes(s))return;n++;const w=Math.max(.3,1-(now-x.t)/(6*36e5))*(x.urgent?1.5:1)*Math.min(3,x.imp||1);
