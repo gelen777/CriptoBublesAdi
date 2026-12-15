@@ -63,7 +63,8 @@
     return F.apply(this,arguments).then(function(r){if(r&&r.status>=400&&cbErr.net())add('net','HTTP '+r.status+' — '+url);return r},
       function(e){if(cbErr.net()&&!(e&&e.name==='AbortError'))add('net',str(e)+' — '+url);throw e});
   }}
-  if(window.WebSocket){var W=window.WebSocket,WS=function(u,p){var s=p===undefined?new W(u):new W(u,p);try{var op=0;s.addEventListener('open',function(){op=1});s.addEventListener('error',function(){if(!op&&cbErr.net())add('net','WebSocket: не удалось подключиться — '+short(u))})}catch(e){}return s};
+  var WSF={};  /* разовые обрывы потока — обычное дело (смена сети, сон телефона): пишем, только если не подключился 3 раза подряд */
+  if(window.WebSocket){var W=window.WebSocket,WS=function(u,p){var s=p===undefined?new W(u):new W(u,p);try{var op=0,wk=String(u).split('?')[0];WSF=WSF||{};s.addEventListener('open',function(){op=1;WSF[wk]=0});s.addEventListener('error',function(){if(op)return;var n=WSF[wk]=(WSF[wk]||0)+1;if((n===3||n%20===0)&&cbErr.net())add('net','WebSocket: не удалось подключиться '+n+' раза подряд — '+short(u))})}catch(e){}return s};
     WS.prototype=W.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(n){WS[n]=W[n]});window.WebSocket=WS}
   addEventListener('pagehide',function(){sched(true)});
   document.addEventListener('visibilitychange',function(){if(document.hidden)sched(true)});
@@ -908,7 +909,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const SYCF={key:'AIzaSyBTkyHkyDoNw2bCPZeNVcSsqUwfeUbDiKk',db:'https://adi777-b2af8-default-rtdb.firebaseio.com'};   /* проект Firebase «Adi777»: вход по почте + база, правила — каждый видит только /u/<свой id> */
 const SYX=/^(cbErrLog|cbErrSeen|cbErrNet|cbRf|cbSpotSyms|cbWhL|cbWhS|cbWhEv|cbTr|cbNav|cbK|cbN|cbAcc|cbSyM|cbBnKey|cbXcs_.*)$/;
 const synOk=k=>typeof k==='string'&&k.slice(0,2)==='cb'&&!SYX.test(k);
-var SYN={a:LS.get('cbAcc',null),m:LS.get('cbSyM',{}),ap:0,pT:0,mT:0,busy:0,last:0,err:'',again:0};
+var SYN={t0:Date.now(),touch:0,a:LS.get('cbAcc',null),m:LS.get('cbSyM',{}),ap:0,pT:0,mT:0,busy:0,last:0,err:'',again:0};
 (function(){const P=Storage.prototype,si=P.setItem,ri=P.removeItem;
   P.setItem=function(k,v){if(this===window.localStorage&&!SYN.ap&&synOk(k)){let o=null;try{o=this.getItem(k)}catch(e){}if(o!==String(v)){SYN.m[k]=Date.now();synDirty()}}return si.call(this,k,v)};
   P.removeItem=function(k){if(this===window.localStorage&&!SYN.ap&&synOk(k)){let o=null;try{o=this.getItem(k)}catch(e){}if(o!==null){SYN.m[k]=Date.now();synDirty()}}return ri.call(this,k)};
@@ -930,17 +931,22 @@ async function synRun(){if(!SYN.a||!SYCF.key)return;if(SYN.busy){SYN.again=1;ret
   try{const t=await synTok();let r;try{r=await fetch(synUrl(t),{cbQ:1})}catch(e){throw new Error('Нет связи с сервером')}
     if(!r.ok)throw new Error(r.status===401||r.status===403?'База не пускает — проверьте правила Firebase':'Сервер: HTTP '+r.status);
     const R=await r.json().catch(()=>null);let rem={d:{},m:{}};if(R&&R.b){try{rem=JSON.parse(R.b)}catch(e){}}rem.d=rem.d||{};rem.m=rem.m||{};
-    const out={d:{},m:{}},keys=new Set(Object.keys(rem.d));let push=!(R&&R.b);
+    const out={d:{},m:{}},keys=new Set(Object.keys(rem.d)),G=[];SYN.G=G;let push=!(R&&R.b);
     for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(synOk(k))keys.add(k)}Object.keys(SYN.m).forEach(k=>{if(synOk(k))keys.add(k)});
     SYN.ap=1;try{keys.forEach(k=>{const lv=localStorage.getItem(k),lt=SYN.m[k]||(lv!=null?1:0),rt=rem.m[k]||0,rv=k in rem.d?rem.d[k]:undefined;
-      if(rv!==undefined&&rt>lt){if(rv!==lv){if(rv===null)localStorage.removeItem(k);else localStorage.setItem(k,rv);got++}SYN.m[k]=rt;out.d[k]=rv;out.m[k]=rt}
+      if(rv!==undefined&&(rt>lt||(rt===lt&&rv!==lv&&!SYN.m[k]))){if(rv!==lv){if(rv===null)localStorage.removeItem(k);else localStorage.setItem(k,rv);got++;G.push(k)}SYN.m[k]=rt;out.d[k]=rv;out.m[k]=rt}
       else{if(lv==null&&!SYN.m[k])return;out.d[k]=lv;out.m[k]=lt;if(rv===undefined||lt>rt||rv!==lv)push=true}})}finally{SYN.ap=0}
     LS.set('cbSyM',SYN.m);
     if(push){let p;try{p=await fetch(synUrl(t),{method:'PUT',body:JSON.stringify({b:JSON.stringify(out),t:Date.now()}),cbQ:1})}catch(e){throw new Error('Нет связи с сервером')}if(!p.ok)throw new Error('Не удалось сохранить: HTTP '+p.status)}
     SYN.last=Date.now();SYN.err=''}catch(e){SYN.err=e.message||String(e)}
   SYN.busy=0;synUI();
-  if(got){toast('☁ Получены данные с другого устройства — обновляю');setTimeout(()=>{if(window.Android&&Android.reload)Android.reload();else location.reload()},900);return}
+  if(got){/* перезагружаем только сразу после запуска, пока пользователь ничего не трогал; иначе применяем на лету, остальное — при следующем запуске */
+    if(!SYN.touch&&Date.now()-SYN.t0<1e4){toast('☁ Получены данные с другого устройства');setTimeout(()=>{if(window.Android&&Android.reload)Android.reload();else location.reload()},700);return}
+    synLive(SYN.G||[]);toast('☁ Получены изменения с другого устройства')}
   if(SYN.again){SYN.again=0;setTimeout(synRun,500)}}
+document.addEventListener('pointerdown',()=>{SYN.touch=1},true);
+function synLive(G){try{if(G.includes('cbL')){const L=LS.get('cbL',{});['fav','block','watch'].forEach(f=>{if(Array.isArray(L[f]))LISTS[f]=L[f]});try{renderBL()}catch(e){}try{markFav()}catch(e){}}
+  if(cur&&G.includes(drKey()))loadDR()}catch(e){}}
 function synStT(){if(!SYN.a)return '';const t=SYN.last?new Date(SYN.last).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
   return '<b>'+esc(SYN.a.e)+'</b><br><small style="color:'+(SYN.err?'#f6465d':'#8b93a7')+'">'+(SYN.busy?'Синхронизация…':SYN.err?'⚠ '+esc(SYN.err):t?'✓ Синхронизировано в '+t:'Ещё не синхронизировано')+'</small>'}
 function synUI(){const el=document.getElementById('synst');if(el)el.innerHTML=synStT()}
@@ -3857,11 +3863,13 @@ tickBubbles();draw();
 function navNow(){const cv=$('#cv'),co=$('#coin');
   if(cur&&cv&&cv.style.display==='flex')return {v:'chart',s:cur,mk:CM};
   if(typeof CC!=='undefined'&&CC&&CC.s&&co&&co.style.display!=='none'&&co.style.display!=='')return {v:'coin',s:CC.s,mk:AS.mkt};
-  return {v:'main',mk:AS.mkt}}
+  const n={v:'main',mk:AS.mkt};if(typeof blOpen!=='undefined'&&blOpen)n.bl=blTab;const sp=$('#spanel');if(sp&&sp.style.display==='block')n.set=1;return n}
 function navSave(){try{const n=navNow();n.t=Date.now();LS.set('cbNav',n)}catch(e){}}
 setInterval(navSave,3000);document.addEventListener('visibilitychange',()=>{if(document.hidden)navSave()});window.addEventListener('pagehide',navSave);
-(function navRestore(){const n=LS.get('cbNav',null);if(!n||n.v==='main'||!n.s||Date.now()-(n.t||0)>12*36e5)return;
+/* при запуске открываем тот же экран, где был пользователь: график, карточку монеты, список монет (с вкладкой) или настройки */
+(function navRestore(){const n=LS.get('cbNav',null);if(!n||Date.now()-(n.t||0)>7*864e5)return;
   if(n.mk&&n.mk!==AS.mkt){AS.mkt=n.mk;try{saveAll();switchMarket()}catch(e){}}
+  if(n.v==='main'||!n.s){try{if(n.bl&&['all','brk','mkt','wh','fav'].includes(n.bl)){blTab=n.bl;LS.set('cbBlT',blTab);blOpen=true;applyBL()}if(n.set)openSet()}catch(e){}return}
   if(n.v==='chart'){openChart(n.s);return}
   /* карточке монеты нужны загруженные монеты — ждём их до 20 с */
   let k=0;const t=setInterval(()=>{if(coins.has(n.s)){clearInterval(t);if(!cur||$('#cv').style.display!=='flex')openCoin(n.s)}else if(++k>40)clearInterval(t)},500)})();
