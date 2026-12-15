@@ -3252,7 +3252,7 @@ const bnaS=(v,d)=>(v>0?'+':v<0?'−':'')+bnaN(Math.abs(v),d==null?2:d);
 const bnaAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<60?m+' мин':m<1440?Math.floor(m/60)+' ч '+(m%60)+' мин':Math.floor(m/1440)+' д '+Math.floor(m%1440/60)+' ч'};
 function bnaOrdKind(o){const t=String(o.orderType||o.type||o.origType||'').toUpperCase();return /TAKE_PROFIT/.test(t)?'tp':/STOP|TRAILING/.test(t)?'sl':t==='LIMIT'?'lim':''}
 const bnaOrdP=o=>+(o.triggerPrice||o.stopPrice||o.activatePrice||o.price)||0;
-function bnaShow(){bnaCard();bnaLines();try{bnaDraw()}catch(e){}if(document.getElementById('bnast'))document.getElementById('bnast').innerHTML=bnaStT()}
+function bnaShow(){bnaCard();try{bnaDraw()}catch(e){}bnaLines();if(document.getElementById('bnast'))document.getElementById('bnast').innerHTML=bnaStT()}
 function bnaCard(){const el=$('#bpc');if(!el)return;
   if(!BNA.card||!BNA.k||!cur||!EXB()||$('#cv').style.display!=='flex'||S.view==='tv'){if(el.style.display!=='none'){el.style.display='none';BNA.ch='';anLgPos()}return}
   const P=BNA.pos.filter(x=>x.symbol===cur),oth=BNA.pos.filter(x=>x.symbol!==cur);let h='';
@@ -3294,18 +3294,21 @@ function bnaDraw(){if(typeof DR==='undefined'||!cur||!candles.length||$('#cv').s
     const t0=tr&&tr.t0?Math.floor(tr.t0/1e3/bs)*bs:tl-10*bs,t1=Math.max(tl,t0)+12*bs;
     const i=DR.findIndex(d=>d.bn===side),old=i>=0?DR[i]:null;
     const nd={k:L?'long':'short',bn:side,lock:true,c:old?old.c:(L?'#26a69a':'#ef5350'),w:old?old.w:2,p:[{t:t0,v:e},{t:t1,v:tgt},{t:t1,v:stop}],
-      o:Object.assign({},old&&old.o,{smode:'mar',mar:+mar.toFixed(2),lev,fee}),nt:tp?0:1,ns:sl?0:1,lq:liq>0?liq:0};
+      o:Object.assign({compact:true},old&&old.o,{smode:'mar',mar:+mar.toFixed(2),lev,fee}),nt:tp?0:1,ns:sl?0:1,lq:liq>0?liq:0};
     if(old){if(old.hid)nd.hid=true;if(old.ls)nd.ls=old.ls}
     if(!old){DR.push(nd);ch=1}else if(JSON.stringify(old)!==JSON.stringify(nd)){DR[i]=nd;ch=1}});
   if(ch){drSaved=JSON.stringify(DR);try{localStorage.setItem(drKey(),drSaved)}catch(e){}
     if(selD>=0&&DR[selD]&&DR[selD].bn&&$('#dset').style.display==='block')try{dsetRefresh()}catch(e){}}}
+function bnaPnl(p){const lev=+p.leverage||1,up=+p.unRealizedProfit,not=Math.abs(+p.notional)||0,mar=p.marginType==='isolated'?(+p.isolatedWallet||not/lev):not/lev;return {up,roi:mar?up/mar*100:0}}
+const bnaDrOn=side=>typeof DR!=='undefined'&&DR.some(d=>d.bn===side&&!d.hid);
 function bnaClr(){if(series)BNA.ln.forEach(l=>{try{series.removePriceLine(l)}catch(e){}});BNA.ln=[];BNA.lsig=''}
 function bnaLines(){if(!series||!cur)return;const want=[];
   if(BNA.k&&EXB()&&$('#cv').style.display==='flex'){
-    BNA.pos.filter(x=>x.symbol===cur).forEach(p=>{const amt=+p.positionAmt,L=amt>0,lev=+p.leverage||1,up=+p.unRealizedProfit,not=Math.abs(+p.notional)||0,mar=p.marginType==='isolated'?(+p.isolatedWallet||not/lev):not/lev,roi=mar?up/mar*100:0,liq=+p.liquidationPrice;
+    const drawn=BNA.pos.filter(x=>x.symbol===cur).some(p=>bnaDrOn(p.positionSide||'BOTH'));
+    BNA.pos.filter(x=>x.symbol===cur).forEach(p=>{if(bnaDrOn(p.positionSide||'BOTH'))return;const amt=+p.positionAmt,L=amt>0,lev=+p.leverage||1,up=+p.unRealizedProfit,not=Math.abs(+p.notional)||0,mar=p.marginType==='isolated'?(+p.isolatedWallet||not/lev):not/lev,roi=mar?up/mar*100:0,liq=+p.liquidationPrice;
       want.push({price:+p.entryPrice,color:up>=0?'#0ecb81':'#f6465d',lineWidth:1,lineStyle:2,title:(L?'Лонг ':'Шорт ')+lev+'x  '+bnaS(up)+' USDT ('+bnaS(roi)+'%)'});
       if(liq>0)want.push({price:liq,color:'#f0b90b',lineWidth:1,lineStyle:1,title:'Ликв.'})});
-    if(BNA.os===cur)BNA.ord.forEach(o=>{const k=bnaOrdKind(o),pr=bnaOrdP(o);if(!k||!pr)return;const q=+(o.origQty||o.quantity||0);
+    if(BNA.os===cur)BNA.ord.forEach(o=>{const k=bnaOrdKind(o),pr=bnaOrdP(o);if(!k||!pr||(drawn&&k!=='lim'))return;const q=+(o.origQty||o.quantity||0);
       want.push(k==='tp'?{price:pr,color:'#0ecb81',lineWidth:1,lineStyle:0,title:'TP'}:k==='sl'?{price:pr,color:'#f6465d',lineWidth:1,lineStyle:0,title:'SL'}
         :{price:pr,color:'#8b93a7',lineWidth:1,lineStyle:2,title:'Лимит '+(o.side==='BUY'?'покупка':'продажа')+(q?' '+q:'')})})}
   const sig=want.map(w=>w.title.split(' ')[0]+'@'+w.price).join('|');
@@ -3578,9 +3581,14 @@ function posDraw(d,a,b,c,right,sel){
     pill([K.liqFirst?'⚠ Стоп за ликвидацией! Ликв. '+K.liq.toFixed(prec)+' · −'+fmtUsd(K.margin)+' (вся маржа)':'Стоп '+sl.toFixed(prec)+'  −'+ps.toFixed(2)+'%'+$u('−'+fmtUsd(K.loss)+roe('−'+K.roeL.toFixed(0)+'% маржи'))],cx,c.y+(tpUp?14:-14),K.liqFirst?'rgba(255,152,0,.97)':'rgba(239,83,80,.95)','c')}
   /* линия ликвидации */
   if(K.liq!=null){const yq=series.priceToCoordinate(K.liq);if(yq!=null&&yq>0&&yq<$('#main').clientHeight){ox.setLineDash([6,4]);ox.strokeStyle='#ff9800';ox.lineWidth=1.5;ox.beginPath();ox.moveTo(x1,yq);ox.lineTo(x2,yq);ox.stroke();ox.setLineDash([]);
-    ox.font='700 10.5px system-ui';ox.fillStyle='#ff9800';ox.textAlign='left';ox.textBaseline='bottom';ox.fillText('ликвидация '+K.liq.toFixed(prec),x1+4,yq-2)}}
-  const st=res==='tp'?'✅ цель за '+nb+' свеч.':res==='sl'?'❌ стоп за '+nb+' свеч.':'сейчас '+(pnl>=0?'+':'')+pnl.toFixed(2)+'%'+(o.usd?' ('+(pnl$>=0?'+':'')+fmtUsd(pnl$)+')':'');
-  const L=o.compact?[(lg?'LONG':'SHORT')+' · R/R '+K.rr.toFixed(2)+' · '+st]:[(lg?'LONG ':'SHORT ')+e.toFixed(prec)+'  ·  R/R '+K.rr.toFixed(2),
+    ox.font='700 10.5px system-ui';ox.fillStyle='#ff9800';ox.textBaseline='bottom';const lt=(o.compact?'ликв. ':'ликвидация ')+K.liq.toFixed(prec),lw=ox.measureText(lt).width;
+    /* подпись не должна залезать под таблицу объёмов справа внизу */
+    let lx=x1+4,stE=$('#stat');if(stE&&stE.style.display!=='none'){const sr=stE.getBoundingClientRect(),mr=$('#main').getBoundingClientRect(),sx=sr.left-mr.left,sy=sr.top-mr.top;
+      if(yq-14<sy+sr.height&&yq>sy&&lx+lw>sx)lx=Math.max(4,Math.min(x1-lw-4,sx-lw-6))}
+    lx=Math.max(4,Math.min(lx,right-lw-4));ox.textAlign='left';ox.fillText(lt,lx,yq-2)}}
+  const bp=d.bn&&typeof BNA!=='undefined'?BNA.pos.find(x=>x.symbol===cur&&(x.positionSide||'BOTH')===d.bn):null,bq=bp?bnaPnl(bp):null;
+  const st=bq?'сейчас '+bnaS(bq.up)+' USDT ('+bnaS(bq.roi)+'%)':res==='tp'?'✅ цель за '+nb+' свеч.':res==='sl'?'❌ стоп за '+nb+' свеч.':'сейчас '+(pnl>=0?'+':'')+pnl.toFixed(2)+'%'+(o.usd?' ('+(pnl$>=0?'+':'')+fmtUsd(pnl$)+')':'');
+  const L=d.bn?[(lg?'LONG ':'SHORT ')+K.lev+'x · '+st]:o.compact?[(lg?'LONG':'SHORT')+' · R/R '+K.rr.toFixed(2)+' · '+st]:[(lg?'LONG ':'SHORT ')+e.toFixed(prec)+'  ·  R/R '+K.rr.toFixed(2),
     'Маржа '+fmtUsd(K.margin)+' × '+K.lev+' = позиция '+fmtUsd(K.notional),st];
   /* главная надпись — за пределами позиции, сразу за подписью стопа (или цели), чтобы не закрывать свечи */
   const th=L.length*15+6,H=$('#main').clientHeight-8,sd=tpUp?1:-1,yS2=c.y+sd*(25+6+th/2),yT2=b.y-sd*(25+6+th/2),fits=y=>y-th/2>46&&y+th/2<H;
