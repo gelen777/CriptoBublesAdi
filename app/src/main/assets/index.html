@@ -2168,6 +2168,16 @@ function lwFix(){const L=window.LightweightCharts;if(!L||L.__cbFix)return;L.__cb
   L.createChart=function(){const ch=cc.apply(this,arguments);
     ['addCandlestickSeries','addLineSeries','addHistogramSeries','addAreaSeries','addBarSeries','addBaselineSeries','addCustomSeries'].forEach(n=>{const f=ch[n];if(f)ch[n]=function(){return lwSer(f.apply(ch,arguments))}});
     return ch}}
+/* Библиотека графика иногда бросает «Value is null» прямо во время перетаскивания пальцем:
+   шкала цен на мгновение остаётся без диапазона (свечи обновились посреди жеста). Ломается только
+   это одно касание, но в журнал летят десятки ошибок. Такие сбои в обработчиках касаний пропускаем. */
+var lwEvW=new WeakMap(),lwEvN=0;
+(function(){const ET=EventTarget.prototype,add=ET.addEventListener,rm=ET.removeEventListener,TY=/^(mouse|touch|pointer|wheel|dblclick|click)/;
+  ET.addEventListener=function(t,fn,o){if(typeof fn!=='function'||!TY.test(t))return add.call(this,t,fn,o);
+    let w=lwEvW.get(fn);if(!w){w=function(e){try{return fn.call(this,e)}catch(err){if(err&&err.message==='Value is null'){if(lwEvN++===0&&window.cbErr)cbErr.add('fix','График: пропущен сбой библиотеки при перетаскивании (Value is null) — на работу не влияет');return}throw err}};lwEvW.set(fn,w)}
+    return add.call(this,t,w,o)};
+  ET.removeEventListener=function(t,fn,o){const w=typeof fn==='function'&&lwEvW.get(fn);return rm.call(this,t,w||fn,o)};
+})();
 /* ---------- CHART + WALLS ---------- */
 let szT=0,statT=null,stats={},candles=[],pollT=null,lastDepth=0,dbgT=0,prec=2,midP=0,vol,lastC,chart,series,cur=null,gen=0,sock=null,bids=new Map(),asks=new Map(),synced=false,list=[],lastCalc=0,prof=[],bookLo=0,bookHi=0,lastSide=0,lastScr=0,sideInit=false,CM='spot',sock2=null;
 const seen=new Map();let fading=[];
