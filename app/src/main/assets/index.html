@@ -2011,7 +2011,8 @@ function synSetH(){
     +'<input id="syne" type="email" placeholder="Почта" autocomplete="email" autocapitalize="off"><input id="synp" type="password" placeholder="Пароль (от 6 символов)" autocomplete="current-password">'
     +'<span class="acb"><button id="synin">Войти</button><button id="synreg">Создать аккаунт</button></span><button id="synfg" class="acl">Забыли пароль?</button></div>'}
 function bnaSetH(){
-  if(BNA.k)return '<div class="row"><span id="bnast">'+bnaStT()+'</span><button id="bnaoff">Отключить</button></div>';
+  if(BNA.k)return '<div class="row"><span id="bnast">'+bnaStT()+'</span><button id="bnaoff">Отключить</button></div>'
+    +'<div class="row"><span>Карточка позиции на графике<br><small style="color:#8b93a7">Линии и «Лонг/Шорт» видны всегда</small></span><span><button class="chip'+(BNA.card?' on':'')+'" data-bpc="1">Вкл</button> <button class="chip'+(!BNA.card?' on':'')+'" data-bpc="0">Выкл</button></span></div>';
   return '<div class="row acf"><span class="ach">Позиции фьючерсов появятся на графике как в Binance: вход, PnL, ROI, плечо, маржа, ликвидация, TP/SL, комиссии.<br>Binance → Профиль → <b>Управление API</b> → Создать API. Оставьте <b>только «Разрешить чтение»</b> — без торговли и вывода. Ключ хранится только на этом устройстве.</span>'
     +'<input id="bnak" placeholder="API Key" autocomplete="off" autocapitalize="off" spellcheck="false"><input id="bnas" type="password" placeholder="Secret Key" autocomplete="off" spellcheck="false"><button id="bnaon">Подключить</button></div>'}
 $('#spanel').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const v=id=>(($('#'+id)||{}).value||'').trim();
@@ -2023,6 +2024,7 @@ $('#spanel').addEventListener('click',async e=>{const b=e.target.closest('button
   else if(b.id==='bnaon'){const a=v('bnak'),sc=v('bnas');if(!a||!sc){toast('Вставьте API Key и Secret Key');return}
     b.disabled=true;b.textContent='Проверяю…';BNA.k={a,s:sc};try{const p=await bnaReq('/fapi/v2/positionRisk');LS.set('cbBnKey',BNA.k);drfClr(['bnak','bnas']);BNA.pos=p.filter(x=>+x.positionAmt!==0);BNA.err='';bnaWs();bnaPoll(true);toast('✅ Binance подключён · открытых позиций: '+BNA.pos.length)}
     catch(x){BNA.k=null;toast('Binance: '+x.message)}renderSet()}
+  else if(b.dataset.bpc!=null){BNA.card=b.dataset.bpc==='1';LS.set('cbBpC',BNA.card);BNA.ch='';bnaCard();renderSet()}
   else if(b.id==='bnaoff'){bnaStop();try{localStorage.removeItem('cbBnKey')}catch(x){}renderSet();toast('Binance отключён, ключ удалён с устройства')}
 });
 /* черновик полей в настройках: пока вы копируете ключ в Binance, Android может выгрузить приложение из памяти —
@@ -3203,7 +3205,7 @@ function bnaSha(m){const l=m.length,nb=((l+9+63)>>6)<<6,b=new Uint8Array(nb);b.s
   const out=new Uint8Array(32),od=new DataView(out.buffer);h.forEach((v,i)=>od.setUint32(i*4,v));return out}
 function bnaHmac(key,msg){const e=new TextEncoder();let k=e.encode(key);if(k.length>64)k=bnaSha(k);const ip=new Uint8Array(64),op=new Uint8Array(64);for(let i=0;i<64;i++){const x=k[i]||0;ip[i]=x^54;op[i]=x^92}
   const m=e.encode(msg),a=new Uint8Array(64+m.length);a.set(ip);a.set(m,64);const b=new Uint8Array(96);b.set(op);b.set(bnaSha(a),64);return [...bnaSha(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-var BNA={k:LS.get('cbBnKey',null),pos:[],ord:[],os:'',acc:null,accT:0,tr:{},t:0,off:0,err:'',busy:0,ws:null,wsN:0,lk:'',lkT:0,wT:0,ln:[],lsig:'',open:LS.get('cbBpO',true),ch:''};
+var BNA={k:LS.get('cbBnKey',null),pos:[],ord:[],os:'',acc:null,accT:0,tr:{},t:0,off:0,err:'',busy:0,ws:null,wsN:0,lk:'',lkT:0,wT:0,ln:[],lsig:'',open:LS.get('cbBpO',true),card:LS.get('cbBpC',false),ch:''};   /* card: карточка позиции на графике — по умолчанию выключена (закрывала график) */
 const BNAH='https://fapi.binance.com';
 function bnaErrT(c,m){return c===-2014||c===-2015?'Ключ не подходит: проверьте ключ, галочку «Чтение» и ограничение по IP':c===-1022?'Неверный секретный ключ':c===-1003?'Слишком много запросов — подождите минуту':m||'ошибка'}
 async function bnaReq(path,q,method){const k=BNA.k;if(!k)throw new Error('Binance не подключён');
@@ -3252,7 +3254,7 @@ function bnaOrdKind(o){const t=String(o.orderType||o.type||o.origType||'').toUpp
 const bnaOrdP=o=>+(o.triggerPrice||o.stopPrice||o.activatePrice||o.price)||0;
 function bnaShow(){bnaCard();bnaLines();try{bnaDraw()}catch(e){}if(document.getElementById('bnast'))document.getElementById('bnast').innerHTML=bnaStT()}
 function bnaCard(){const el=$('#bpc');if(!el)return;
-  if(!BNA.k||!cur||!EXB()||$('#cv').style.display!=='flex'||S.view==='tv'){if(el.style.display!=='none'){el.style.display='none';BNA.ch='';anLgPos()}return}
+  if(!BNA.card||!BNA.k||!cur||!EXB()||$('#cv').style.display!=='flex'||S.view==='tv'){if(el.style.display!=='none'){el.style.display='none';BNA.ch='';anLgPos()}return}
   const P=BNA.pos.filter(x=>x.symbol===cur),oth=BNA.pos.filter(x=>x.symbol!==cur);let h='';
   if(BNA.err&&!BNA.pos.length)h='<div class="bph"><b>Binance</b><span class="bpe">⚠ '+esc(BNA.err)+'</span></div>';
   P.forEach(p=>{const amt=+p.positionAmt,L=amt>0,lev=+p.leverage||1,ent=+p.entryPrice,mk=+p.markPrice,up=+p.unRealizedProfit,not=Math.abs(+p.notional)||Math.abs(amt*mk),
@@ -3260,7 +3262,7 @@ function bnaCard(){const el=$('#bpc');if(!el)return;
       mr=!iso&&BNA.acc&&BNA.acc.mb>0?BNA.acc.mm/BNA.acc.mb*100:null,cl=up>=0?'u':'d',
       os=BNA.os===cur?BNA.ord.filter(o=>(!o.positionSide||o.positionSide==='BOTH'||o.positionSide===p.positionSide)):[],
       tp=os.filter(o=>bnaOrdKind(o)==='tp').map(bnaOrdP).filter(Boolean),sl=os.filter(o=>bnaOrdKind(o)==='sl').map(bnaOrdP).filter(Boolean),tr=BNA.tr[cur];
-    h+='<div class="bpp"><div class="bph"><i class="bpd '+(L?'u':'d')+'">'+(L?'Лонг':'Шорт')+'</i><b>'+esc(cur)+'</b><span class="bpt">Бессрочный</span><span class="bpt">'+(iso?'Изолир.':'Кросс')+' '+lev+'x</span><span class="bpf"></span><button data-bp="tg">'+(BNA.open?'▴':'▾')+'</button></div>'
+    h+='<div class="bpp"><div class="bph"><i class="bpd '+(L?'u':'d')+'">'+(L?'Лонг':'Шорт')+'</i><b>'+esc(cur)+'</b><span class="bpt">Бессрочный</span><span class="bpt">'+(iso?'Изолир.':'Кросс')+' '+lev+'x</span><span class="bpf"></span><button data-bp="tg">'+(BNA.open?'▴':'▾')+'</button><button data-bp="x" title="Скрыть карточку">✕</button></div>'
       +'<div class="bpr2"><div><small>Нереализ. PnL (USDT)</small><b class="'+cl+'">'+bnaS(up)+'</b></div><div style="text-align:right"><small>ROI</small><b class="'+cl+'">'+bnaS(roi)+'%</b></div></div>';
     if(BNA.open){h+='<div class="bpg"><div><small>Размер ('+esc(coin)+')</small><span>'+bnaN(Math.abs(amt),Math.abs(amt)>=100?0:Math.abs(amt)>=1?3:4)+'</span></div><div><small>Маржа (USDT)</small><span>'+bnaN(mar,2)+'</span></div><div><small>Коэф. маржи</small><span>'+(mr==null?'—':bnaN(mr,2)+'%')+'</span></div>'
         +'<div><small>Цена входа</small><span>'+fPr(ent)+'</span></div><div><small>Цена маркировки</small><span>'+fPr(mk)+'</span></div><div><small>Цена ликв.</small><span class="lq">'+(liq>0?fPr(liq):'—')+'</span></div></div>'
@@ -3273,7 +3275,7 @@ function bnaCard(){const el=$('#bpc');if(!el)return;
   if(!h){if(el.style.display!=='none'){el.style.display='none';BNA.ch='';anLgPos()}return}
   if(h!==BNA.ch){BNA.ch=h;el.innerHTML=h}if(el.style.display!=='block')el.style.display='block';anLgPos()}
 $('#bpc').addEventListener('pointerdown',e=>e.stopPropagation(),true);
-$('#bpc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.bp==='tg'){BNA.open=!BNA.open;LS.set('cbBpO',BNA.open);BNA.ch='';bnaCard()}else if(b.dataset.bs){const s=b.dataset.bs;if(!coins.has(s)&&AS.mkt!=='fut')toast('Позиция на фьючерсах — переключитесь на «Фьючерсы»');openChart(s)}};
+$('#bpc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.bp==='tg'){BNA.open=!BNA.open;LS.set('cbBpO',BNA.open);BNA.ch='';bnaCard()}else if(b.dataset.bp==='x'){BNA.card=false;LS.set('cbBpC',false);bnaCard();toast('Карточка скрыта. Вернуть: ⚙ Настройки → Binance')}else if(b.dataset.bs){const s=b.dataset.bs;if(!coins.has(s)&&AS.mkt!=='fut')toast('Позиция на фьючерсах — переключитесь на «Фьючерсы»');openChart(s)}};
 /* линии на графике, как в Binance: вход с PnL, ликвидация, TP/SL, лимитные ордера */
 /* реальная позиция Binance → инструмент «Лонг/Шорт» на графике: вход (цена и время открытия), цель = TP, стоп = SL,
    сумма входа = маржа, плечо и комиссия — как в Binance. Закреплён, обновляется сам, исчезает, когда позиция закрыта.
