@@ -907,7 +907,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
    Передаётся всё, что приложение хранит под ключами cb* (избранное, списки, рисунки, настройки),
    кроме кэша, журнала ошибок и ключей Binance. У каждого ключа — время изменения: побеждает более новое. */
 const SYCF={key:'AIzaSyBTkyHkyDoNw2bCPZeNVcSsqUwfeUbDiKk',db:'https://adi777-b2af8-default-rtdb.firebaseio.com'};   /* проект Firebase «Adi777»: вход по почте + база, правила — каждый видит только /u/<свой id> */
-const SYX=/^(cbErrLog|cbErrSeen|cbErrNet|cbRf|cbSpotSyms|cbWhL|cbWhS|cbWhEv|cbTr|cbNav|cbK|cbN|cbAcc|cbSyM|cbBnKey|cbMkC|cbXcs_.*)$/;
+const SYX=/^(cbErrLog|cbErrSeen|cbErrNet|cbRf|cbSpotSyms|cbWhL|cbWhS|cbWhEv|cbTr|cbNav|cbK|cbN|cbAcc|cbSyM|cbBnKey|cbMkC|cbDraft|cbXcs_.*)$/;
 const synOk=k=>typeof k==='string'&&k.slice(0,2)==='cb'&&!SYX.test(k);
 var SYN={t0:Date.now(),touch:0,a:LS.get('cbAcc',null),m:LS.get('cbSyM',{}),ap:0,pT:0,mT:0,busy:0,last:0,err:'',again:0};
 (function(){const P=Storage.prototype,si=P.setItem,ri=P.removeItem;
@@ -2000,6 +2000,7 @@ function renderSet(){
    +'<div class="row"><span></span><button id="wadd">＋ Добавить список</button></div>'
    +'<div class="h3">Экспорт / импорт</div><textarea id="ex" rows="5" placeholder="Здесь появятся настройки для копирования. Для импорта вставьте их сюда."></textarea>'
    +'<div class="row"><button id="exp">Экспорт настроек + списков</button><button id="imp">Импорт</button></div></div>';
+  const f=drfFill();if(f&&!$('#spanel').dataset.drs){$('#spanel').dataset.drs=1;setTimeout(()=>{try{f.scrollIntoView({block:'center'})}catch(e){}},60)}
 }
 function synSetH(){
   if(!SYCF.key)return '<div class="row"><span style="font-size:12.5px;color:#8b93a7">Сервер аккаунта ещё не подключён</span></div>';
@@ -2013,15 +2014,21 @@ function bnaSetH(){
     +'<input id="bnak" placeholder="API Key" autocomplete="off" autocapitalize="off" spellcheck="false"><input id="bnas" type="password" placeholder="Secret Key" autocomplete="off" spellcheck="false"><button id="bnaon">Подключить</button></div>'}
 $('#spanel').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const v=id=>(($('#'+id)||{}).value||'').trim();
   if(b.id==='synin'||b.id==='synreg'){const em=v('syne'),pw=($('#synp')||{}).value||'';if(!em||!pw){toast('Введите почту и пароль');return}
-    b.disabled=true;b.textContent='…';try{await synLogin(em,pw,b.id==='synreg');toast(b.id==='synreg'?'✅ Аккаунт создан. Войдите им же на другом устройстве':'✅ Вы вошли — данные синхронизируются')}catch(x){toast('Аккаунт: '+x.message)}renderSet()}
+    b.disabled=true;b.textContent='…';try{await synLogin(em,pw,b.id==='synreg');drfClr(['syne']);toast(b.id==='synreg'?'✅ Аккаунт создан. Войдите им же на другом устройстве':'✅ Вы вошли — данные синхронизируются')}catch(x){toast('Аккаунт: '+x.message)}renderSet()}
   else if(b.id==='synfg'){const em=v('syne');if(!em){toast('Введите почту — пришлём ссылку для нового пароля');return}try{await synAuth('sendOobCode',{requestType:'PASSWORD_RESET',email:em});toast('📧 Письмо для смены пароля отправлено на '+em)}catch(x){toast('Аккаунт: '+x.message)}}
   else if(b.id==='synnow'){synRun()}
   else if(b.id==='synout'){synOut();renderSet();toast('Вы вышли из аккаунта. Данные на этом устройстве остались')}
   else if(b.id==='bnaon'){const a=v('bnak'),sc=v('bnas');if(!a||!sc){toast('Вставьте API Key и Secret Key');return}
-    b.disabled=true;b.textContent='Проверяю…';BNA.k={a,s:sc};try{const p=await bnaReq('/fapi/v2/positionRisk');LS.set('cbBnKey',BNA.k);BNA.pos=p.filter(x=>+x.positionAmt!==0);BNA.err='';bnaWs();bnaPoll(true);toast('✅ Binance подключён · открытых позиций: '+BNA.pos.length)}
+    b.disabled=true;b.textContent='Проверяю…';BNA.k={a,s:sc};try{const p=await bnaReq('/fapi/v2/positionRisk');LS.set('cbBnKey',BNA.k);drfClr(['bnak','bnas']);BNA.pos=p.filter(x=>+x.positionAmt!==0);BNA.err='';bnaWs();bnaPoll(true);toast('✅ Binance подключён · открытых позиций: '+BNA.pos.length)}
     catch(x){BNA.k=null;toast('Binance: '+x.message)}renderSet()}
   else if(b.id==='bnaoff'){bnaStop();try{localStorage.removeItem('cbBnKey')}catch(x){}renderSet();toast('Binance отключён, ключ удалён с устройства')}
 });
+/* черновик полей в настройках: пока вы копируете ключ в Binance, Android может выгрузить приложение из памяти —
+   введённое сохраняется на устройстве (1 час) и возвращается в поля после перезапуска. Пароль не сохраняется. */
+const DRF=['bnak','bnas','syne'];
+$('#spanel').addEventListener('input',e=>{const id=e.target&&e.target.id;if(!DRF.includes(id))return;const d=LS.get('cbDraft',{});d[id]=e.target.value;d.t=Date.now();LS.set('cbDraft',d)});
+function drfClr(ids){const d=LS.get('cbDraft',null);if(!d)return;ids.forEach(i=>delete d[i]);if(DRF.some(i=>d[i]))LS.set('cbDraft',d);else try{localStorage.removeItem('cbDraft')}catch(e){}}
+function drfFill(){const d=LS.get('cbDraft',null);if(!d||Date.now()-(d.t||0)>36e5)return null;let first=null;DRF.forEach(id=>{const el=$('#'+id);if(el&&d[id]&&!el.value){el.value=d[id];first=first||el}});return first}
 function openSet(){renderSet();$('#spanel').style.display='block'}
 $('#bset').onclick=openSet;
 $('#spanel').onclick=e=>{
