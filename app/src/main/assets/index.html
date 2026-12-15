@@ -905,7 +905,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 /* ===== Аккаунт: одни и те же данные на телефоне и компьютере (Firebase: вход по почте + база) =====
    Передаётся всё, что приложение хранит под ключами cb* (избранное, списки, рисунки, настройки),
    кроме кэша, журнала ошибок и ключей Binance. У каждого ключа — время изменения: побеждает более новое. */
-const SYCF={key:'',db:''};
+const SYCF={key:'AIzaSyBTkyHkyDoNw2bCPZeNVcSsqUwfeUbDiKk',db:'https://adi777-b2af8-default-rtdb.firebaseio.com'};   /* проект Firebase «Adi777»: вход по почте + база, правила — каждый видит только /u/<свой id> */
 const SYX=/^(cbErrLog|cbErrSeen|cbErrNet|cbRf|cbSpotSyms|cbWhL|cbWhS|cbWhEv|cbTr|cbNav|cbK|cbN|cbAcc|cbSyM|cbBnKey|cbXcs_.*)$/;
 const synOk=k=>typeof k==='string'&&k.slice(0,2)==='cb'&&!SYX.test(k);
 var SYN={a:LS.get('cbAcc',null),m:LS.get('cbSyM',{}),ap:0,pT:0,mT:0,busy:0,last:0,err:'',again:0};
