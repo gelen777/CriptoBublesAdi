@@ -468,6 +468,7 @@ body.th2 #bw{background:#000}
 #dbar .dpos{font-size:12px;color:var(--mu);gap:6px}#dbar .dpos input{width:84px;height:36px;font-size:14px}
 #dbar .dhint{display:flex;align-items:center;gap:8px;flex-basis:auto;padding:6px 6px 6px 10px;border-radius:12px;background:rgba(255,213,79,.07);border:1px solid rgba(255,213,79,.25);color:#ffe08a;font-size:12px;line-height:1.35}
 #dbar .dhint span{flex:1}#dbar .dhint .dcan{flex:none;height:30px;padding:0 10px;border-radius:9px;font-size:12px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#e8ebf1}
+#lg .bubl{color:#c9d1e0}#lg .bubl i{font-style:normal;font-weight:700}
 #dset .bnn{background:rgba(240,185,11,.1);border:1px solid rgba(240,185,11,.35);border-radius:10px;padding:8px 10px;margin:4px 0 8px;font-size:12.5px;line-height:1.45;color:#e8d9a6}
 #dset input[readonly]{opacity:.85}
 /* карточка моей позиции Binance */
@@ -2310,8 +2311,12 @@ function legend(p){if(!cur)return;if(!lastC&&!(p&&p.seriesData&&p.seriesData.get
 function legend0(p){
   let c=p&&p.seriesData&&p.seriesData.get(series);if(!c)c=lastC;if(!c)return;
   const ch=(c.close/c.open-1)*100,k=c.close>=c.open?'up':'dn',f=v=>v.toFixed(prec);
-  $('#lg').innerHTML=`<b>${cur.replace('USDT','/USDT')}</b> · ${TFL[S.tf]} · ${EXN()}${CM==='fut'?' Фьючерсы':''}<br><span>O</span><i class="${k}">${f(c.open)}</i><span>H</span><i class="${k}">${f(c.high)}</i><span>L</span><i class="${k}">${f(c.low)}</i><span>C</span><i class="${k}">${f(c.close)}</i> <i class="${k}">${(ch>=0?'+':'')+ch.toFixed(2)}%</i>`;
+  $('#lg').innerHTML=`<b>${cur.replace('USDT','/USDT')}</b> · ${TFL[S.tf]} · ${EXN()}${(bq=>bq||(CM==='fut'?' Фьючерсы':''))(bubLeg())}<br><span>O</span><i class="${k}">${f(c.open)}</i><span>H</span><i class="${k}">${f(c.high)}</i><span>L</span><i class="${k}">${f(c.low)}</i><span>C</span><i class="${k}">${f(c.close)}</i> <i class="${k}" title="изменение этой свечи">${(ch>=0?'+':'')+ch.toFixed(2)}%</i>`;
 }
+/* процент пузыря: пузырь считает изменение за весь период (например, цена сейчас против цены 4 часа назад),
+   а процент выше — только текущая свеча; показываем оба, чтобы не путать */
+function bubLeg(){try{if(CM!==AS.mkt)return '';const c=coins.get(cur),cf=cfg();if(!c||!cf)return '';const v=chg(c,cf);if(!isFinite(v)||v===0)return '';
+  return ' · <span class="bubl" title="изменение за период пузыря; процент ниже — только одна свеча">пузырь '+(PER[cf.per]?PER[cf.per].s:'')+' <i class="'+(v>=0?'up':'dn')+'">'+(v>=0?'+':'')+v.toFixed(2).replace('.',',')+'%</i></span>'}catch(e){return ''}}
 const MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],p2=n=>String(n).padStart(2,'0');
 async function openChart(sym,view){
   clrBrkLine();bnaClr();BNA.ch='';cur=sym;CM=AS.mkt;if(BNA.k)setTimeout(()=>bnaPoll(true),700);loadS(sym);if(brkTfNext){S.tf=brkTfNext;brkTfNext=null}if(view)S.view=view;syncUI();$('#bub').style.display='none';$('#cv').style.display='flex';
