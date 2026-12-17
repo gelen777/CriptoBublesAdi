@@ -611,7 +611,7 @@ body.th2 #bw{background:#000}
       <button id="tpos">Таблицу вправо</button>
     </div>
     <div class="sec"><h4>📊 Всплески объёма у минимумов</h4>
-      <label><input id="svsp" type="checkbox"> Отмечать точкой под свечой</label>
+      <label><input id="svsp" type="checkbox"> Отмечать точкой под свечой (4ч, 1д, 1н)</label>
       <small style="color:#8b93a7;line-height:1.4">Объём в 2,5+ раза выше среднего, а цена в нижней трети диапазона. По Вайкоффу и VSA — возможное накопление: крупный покупатель забирает продажи. Это подсказка, а не сигнал.</small>
     </div>
   </div>
@@ -2320,7 +2320,7 @@ function legend0(p){
 }
 /* процент пузыря: пузырь считает изменение за весь период (например, цена сейчас против цены 4 часа назад),
    а процент выше — только текущая свеча; показываем оба, чтобы не путать */
-function vspLeg(t){try{const r=S.vsp!==false&&vspCalc().get(t);return r?' · <i class="vsl">● объём ×'+r.toFixed(1).replace('.',',')+' у минимумов</i>':''}catch(e){return ''}}
+function vspLeg(t){try{const r=S.vsp!==false&&vspTf()&&vspCalc().get(t);return r?' · <i class="vsl">● объём ×'+r.toFixed(1).replace('.',',')+' у минимумов</i>':''}catch(e){return ''}}
 function bubLeg(){try{if(CM!==AS.mkt)return '';const c=coins.get(cur),cf=cfg();if(!c||!cf)return '';const v=chg(c,cf);if(!isFinite(v)||v===0)return '';
   return ' · <span class="bubl" title="изменение за период пузыря; процент ниже — только одна свеча">пузырь '+(PER[cf.per]?PER[cf.per].s:'')+' <i class="'+(v>=0?'up':'dn')+'">'+(v>=0?'+':'')+v.toFixed(2).replace('.',',')+'%</i></span>'}catch(e){return ''}}
 const MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],p2=n=>String(n).padStart(2,'0');
@@ -3341,13 +3341,13 @@ $('#ptc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datas
 function draw(){requestAnimationFrame(draw);try{draw0()}catch(e){dbg('ошибка: '+e.message)}}
 /* всплески объёма у минимумов: объём ≥2,5× среднего за 20 свечей, свеча в нижней трети диапазона последних 48 свечей.
    Рядом стоящие всплески — одна метка (первая). Пересчёт только при новой свече. */
-let vspK='',vspM=new Map();
+let vspK='',vspM=new Map();const vspTf=()=>['4h','1d','1w'].includes(S.tf);   /* только 4ч и выше: на мелких таймфреймах слишком много шума */
 function vspCalc(){const A=candles,n=A.length,k=n+':'+(n?A[n-1].t+':'+A[n-1].v:'');if(k===vspK)return vspM;vspK=k;vspM=new Map();let lastI=-9;
   for(let i=20;i<n;i++){let sv=0;for(let j=i-20;j<i;j++)sv+=A[j].v;const av=sv/20;if(!(av>0)||A[i].v<2.5*av)continue;
     let lo=Infinity,hi=-Infinity;for(let j=Math.max(0,i-47);j<=i;j++){if(A[j].l<lo)lo=A[j].l;if(A[j].h>hi)hi=A[j].h}
     if(hi<=lo||(A[i].l-lo)/(hi-lo)>.33)continue;if(i-lastI<=3){lastI=i;continue}lastI=i;vspM.set(A[i].t,A[i].v/av)}
   return vspM}
-function vspDraw(right,h){if(S.vsp===false||S.view==='tv'||!candles.length)return;const M=vspCalc();if(!M.size)return;ox.save();ox.fillStyle='rgba(38,198,218,.9)';ox.strokeStyle='rgba(13,17,23,.9)';ox.lineWidth=1;
+function vspDraw(right,h){if(S.vsp===false||!vspTf()||S.view==='tv'||!candles.length)return;const M=vspCalc();if(!M.size)return;ox.save();ox.fillStyle='rgba(38,198,218,.9)';ox.strokeStyle='rgba(13,17,23,.9)';ox.lineWidth=1;
   candles.forEach(k=>{if(!M.has(k.t))return;const x=t2x(k.t),y=series.priceToCoordinate(k.l);if(x==null||y==null||x<0||x>right||y>h)return;ox.beginPath();ox.arc(x,Math.min(h-4,y+7),3,0,6.2832);ox.fill();ox.stroke()});ox.restore()}
 function draw0(){
   if(!cur||!chart||!series)return;
