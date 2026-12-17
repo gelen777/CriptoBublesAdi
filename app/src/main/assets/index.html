@@ -468,6 +468,7 @@ body.th2 #bw{background:#000}
 #dbar .dpos{font-size:12px;color:var(--mu);gap:6px}#dbar .dpos input{width:84px;height:36px;font-size:14px}
 #dbar .dhint{display:flex;align-items:center;gap:8px;flex-basis:auto;padding:6px 6px 6px 10px;border-radius:12px;background:rgba(255,213,79,.07);border:1px solid rgba(255,213,79,.25);color:#ffe08a;font-size:12px;line-height:1.35}
 #dbar .dhint span{flex:1}#dbar .dhint .dcan{flex:none;height:30px;padding:0 10px;border-radius:9px;font-size:12px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#e8ebf1}
+#lg .vsl{color:#26c6da;font-style:normal;font-weight:700}
 #lg .bubl{color:#c9d1e0}#lg .bubl i{font-style:normal;font-weight:700}
 #dset .bnn{background:rgba(240,185,11,.1);border:1px solid rgba(240,185,11,.35);border-radius:10px;padding:8px 10px;margin:4px 0 8px;font-size:12.5px;line-height:1.45;color:#e8d9a6}
 #dset input[readonly]{opacity:.85}
@@ -608,6 +609,10 @@ body.th2 #bw{background:#000}
       <label><input id="tnat" type="checkbox"> NATR, длина <input id="tnl" type="number" min="2" max="100" style="width:56px"></label>
       <label>Размер <select id="tsz"><option value="0.8">Мелкий</option><option value="1">Средний</option><option value="1.3">Крупный</option></select></label>
       <button id="tpos">Таблицу вправо</button>
+    </div>
+    <div class="sec"><h4>📊 Всплески объёма у минимумов</h4>
+      <label><input id="svsp" type="checkbox"> Отмечать точкой под свечой</label>
+      <small style="color:#8b93a7;line-height:1.4">Объём в 2,5+ раза выше среднего, а цена в нижней трети диапазона. По Вайкоффу и VSA — возможное накопление: крупный покупатель забирает продажи. Это подсказка, а не сигнал.</small>
     </div>
   </div>
   <div id="wrap"><div id="main"><div id="chart"></div><canvas id="ov"></canvas><div id="dbar"></div><div id="dctx"></div><div id="dset"></div><div id="lg"></div><div id="stat"></div><div id="tvw"></div><div id="anc"></div><div id="bpc"></div><div id="whc"></div><div id="ptc"></div><div id="cmplg"></div><div id="cmps"></div></div><div id="side"></div></div>
@@ -894,7 +899,7 @@ const STB=new Set(['USDC','FDUSD','TUSD','USDP','EUR','EURI','AEUR','DAI','USDE'
 const STK=new Set('MU MUU TSLA NBIS NFLX NVDA SNDK SOXL SOXS MRVL MSTR SKHY SNXX TQQQ SQQQ AAPL INTC KORU AXTI SPCX CBRS HOOD CRCL LITE MSFT AMD AMZN GOOGL GOOG AAOI COIN PLTR SPY QQQ IWM SKUU META DRAM ORCL DELL COHR CRDO ARM AVGO VST ALAB EWY USAR AMAT BMNR TSM BABA UBER GLD SLV SMCI CRWV RDDT GME AMC MARA RIOT CLSK IREN CIFR WULF CRWD PANW ADBE CRM PYPL SHOP DIS NKE WMT COST JPM BAC GS XOM LLY UNH RIVN NIO ASML QCOM TXN IBM CSCO INTU SNOW ABNB DASH SBET GLXY OKLO SMR RKLB ASTS IONQ RGTI QBTS SOFI HIMS TEM CEG GEV VRT ANET MDB DDOG XAU XAG XPT XPD ANT SKHYNIX SAMSUNG CL BZ NATGAS UVXY SKDD MVLL INTW BE TTWO WDC MSTU NVDL TSLL CONL ZHIPU STRC GLW OPENAI ZHONGJI MINIMAX CXMT MRNA SOXX SMH NOK FLNC DJT AGPU CYPH FWDI PDD SHAZ KSTR SECZ BRK'.split(' '));
 const isStock=c=>/tokeni[sz]ed|xstock|bstocks/i.test(c.nm||'')||(c.n.length>=3&&c.n.endsWith('B')&&STK.has(c.n.slice(0,-1)))||(AS.mkt==='fut'&&(STK.has(c.n)||/^CSOP|\d[LS]$/.test(c.n)))||(c.n.length>=4&&c.n.endsWith('B')&&!c.rk&&c.p>=1&&!/^(BNB|ARB|SHIB|TRB|ORB|KUB|SUB|PNUTB)$/.test(c.n));
 const isStable=c=>STB.has(c.n)||(c.p>.985&&c.p<1.015&&c.h>0&&(c.h-c.l)/c.p<.006);
-const DEF={tper:'24ч,12ч,4ч,1ч',tnat:true,tnl:14,tsz:1,tpos:null,tbl:true,view:'own',tf:'15m',minUsd:0,bucket:0.1,range:5,bids:true,asks:true,top:8,prof:true,fit:false,lad:true,lg:0,pt:true,ptl:true,ptr:true,pfl:true,pac:true,pcu:true,pdb:true,ptf:'4h',hist:'month'};
+const DEF={vsp:true,tper:'24ч,12ч,4ч,1ч',tnat:true,tnl:14,tsz:1,tpos:null,tbl:true,view:'own',tf:'15m',minUsd:0,bucket:0.1,range:5,bids:true,asks:true,top:8,prof:true,fit:false,lad:true,lg:0,pt:true,ptl:true,ptr:true,pfl:true,pac:true,pcu:true,pdb:true,ptf:'4h',hist:'month'};
 let S={view:'own',tf:'15m',minUsd:0,bucket:0.1,range:5,bids:true,asks:true,top:8,prof:true,fit:false,lad:true,lg:0,pt:true,ptl:true,ptr:true,pfl:true,pac:true,pcu:true,pdb:true,ptf:'4h',hist:'month'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('cbw')||'{}'))}catch(e){}
 const save=()=>{try{const j=JSON.stringify(S);localStorage.setItem('cbw',j);if(cur)localStorage.setItem('cbw:'+cur,j)}catch(e){}};
@@ -2311,10 +2316,11 @@ function legend(p){if(!cur)return;if(!lastC&&!(p&&p.seriesData&&p.seriesData.get
 function legend0(p){
   let c=p&&p.seriesData&&p.seriesData.get(series);if(!c)c=lastC;if(!c)return;
   const ch=(c.close/c.open-1)*100,k=c.close>=c.open?'up':'dn',f=v=>v.toFixed(prec);
-  $('#lg').innerHTML=`<b>${cur.replace('USDT','/USDT')}</b> · ${TFL[S.tf]} · ${EXN()}${(bq=>bq||(CM==='fut'?' Фьючерсы':''))(bubLeg())}<br><span>O</span><i class="${k}">${f(c.open)}</i><span>H</span><i class="${k}">${f(c.high)}</i><span>L</span><i class="${k}">${f(c.low)}</i><span>C</span><i class="${k}">${f(c.close)}</i> <i class="${k}" title="изменение этой свечи">${(ch>=0?'+':'')+ch.toFixed(2)}%</i>`;
+  $('#lg').innerHTML=`<b>${cur.replace('USDT','/USDT')}</b> · ${TFL[S.tf]} · ${EXN()}${(bq=>bq||(CM==='fut'?' Фьючерсы':''))(vspLeg(c.time)||bubLeg())}<br><span>O</span><i class="${k}">${f(c.open)}</i><span>H</span><i class="${k}">${f(c.high)}</i><span>L</span><i class="${k}">${f(c.low)}</i><span>C</span><i class="${k}">${f(c.close)}</i> <i class="${k}" title="изменение этой свечи">${(ch>=0?'+':'')+ch.toFixed(2)}%</i>`;
 }
 /* процент пузыря: пузырь считает изменение за весь период (например, цена сейчас против цены 4 часа назад),
    а процент выше — только текущая свеча; показываем оба, чтобы не путать */
+function vspLeg(t){try{const r=S.vsp!==false&&vspCalc().get(t);return r?' · <i class="vsl">● объём ×'+r.toFixed(1).replace('.',',')+' у минимумов</i>':''}catch(e){return ''}}
 function bubLeg(){try{if(CM!==AS.mkt)return '';const c=coins.get(cur),cf=cfg();if(!c||!cf)return '';const v=chg(c,cf);if(!isFinite(v)||v===0)return '';
   return ' · <span class="bubl" title="изменение за период пузыря; процент ниже — только одна свеча">пузырь '+(PER[cf.per]?PER[cf.per].s:'')+' <i class="'+(v>=0?'up':'dn')+'">'+(v>=0?'+':'')+v.toFixed(2).replace('.',',')+'%</i></span>'}catch(e){return ''}}
 const MON=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],p2=n=>String(n).padStart(2,'0');
@@ -3333,11 +3339,22 @@ function ptCard(){const el=$('#ptc');if(!el)return;
 $('#ptc').addEventListener('pointerdown',e=>e.stopPropagation(),true);
 $('#ptc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='tg'){PTO=!PTO;LS.set('cbPtO',PTO);ptH='';ptCard()}else if(b.dataset.p==='x')$('#patb').click()};
 function draw(){requestAnimationFrame(draw);try{draw0()}catch(e){dbg('ошибка: '+e.message)}}
+/* всплески объёма у минимумов: объём ≥2,5× среднего за 20 свечей, свеча в нижней трети диапазона последних 48 свечей.
+   Рядом стоящие всплески — одна метка (первая). Пересчёт только при новой свече. */
+let vspK='',vspM=new Map();
+function vspCalc(){const A=candles,n=A.length,k=n+':'+(n?A[n-1].t+':'+A[n-1].v:'');if(k===vspK)return vspM;vspK=k;vspM=new Map();let lastI=-9;
+  for(let i=20;i<n;i++){let sv=0;for(let j=i-20;j<i;j++)sv+=A[j].v;const av=sv/20;if(!(av>0)||A[i].v<2.5*av)continue;
+    let lo=Infinity,hi=-Infinity;for(let j=Math.max(0,i-47);j<=i;j++){if(A[j].l<lo)lo=A[j].l;if(A[j].h>hi)hi=A[j].h}
+    if(hi<=lo||(A[i].l-lo)/(hi-lo)>.33)continue;if(i-lastI<=3){lastI=i;continue}lastI=i;vspM.set(A[i].t,A[i].v/av)}
+  return vspM}
+function vspDraw(right,h){if(S.vsp===false||S.view==='tv'||!candles.length)return;const M=vspCalc();if(!M.size)return;ox.save();ox.fillStyle='rgba(38,198,218,.9)';ox.strokeStyle='rgba(13,17,23,.9)';ox.lineWidth=1;
+  candles.forEach(k=>{if(!M.has(k.t))return;const x=t2x(k.t),y=series.priceToCoordinate(k.l);if(x==null||y==null||x<0||x>right||y>h)return;ox.beginPath();ox.arc(x,Math.min(h-4,y+7),3,0,6.2832);ox.fill();ox.stroke()});ox.restore()}
 function draw0(){
   if(!cur||!chart||!series)return;
   const wrap=$('#main'),w=wrap.clientWidth,h=wrap.clientHeight;
   if(ov.width!==w*dpr||ov.height!==h*dpr){ov.width=w*dpr;ov.height=h*dpr;ov.style.width=w+'px';ov.style.height=h+'px'}
   ox.setTransform(dpr,0,0,dpr,0,0);ox.clearRect(0,0,w,h);
+  try{let pw0=60;try{pw0=chart.priceScale('right').width()||60}catch(e){}vspDraw(w-pw0,h)}catch(e){}
   const now=performance.now();
   list=[];fading=[];
   fading=fading.filter(f=>now-f.t<1400);
@@ -3848,7 +3865,7 @@ function syncUI(){
   $('#pn').textContent='Настройки: '+(cur||'').replace('USDT','/USDT');
   $('#minUsd').value=S.minUsd||'';$('#bucket').value=S.bucket;$('#range').value=S.range;
   $('#hist').value=S.hist||'month';$('#ptf').value=S.ptf||'4h';['pt','ptl','ptr','pfl','pac','pcu','pdb'].forEach(k=>{$('#'+k).checked=S[k]!==false});$('#patb').classList.toggle('on',S.pt!==false);$('#szb').classList.toggle('on',S.sz!==false);
-  $('#sb').checked=S.bids;$('#sa').checked=S.asks;$('#topn').value=S.top;$('#sprof').checked=S.prof;$('#sfit').checked=S.fit;$('#slad').checked=S.lad;$('#stb').checked=S.tbl;$('#tper').value=S.tper;$('#tnat').checked=S.tnat;$('#tnl').value=S.tnl;$('#tsz').value=S.tsz;markTf();
+  $('#sb').checked=S.bids;$('#sa').checked=S.asks;$('#topn').value=S.top;$('#sprof').checked=S.prof;$('#sfit').checked=S.fit;$('#slad').checked=S.lad;$('#stb').checked=S.tbl;$('#svsp').checked=S.vsp!==false;$('#tper').value=S.tper;$('#tnat').checked=S.tnat;$('#tnl').value=S.tnl;$('#tsz').value=S.tsz;markTf();
 }
 /* ---------- UI ---------- */
 $('#back').onclick=()=>{gen++;cur=null;closeSock();$('#cv').style.display='none';$('#bub').style.display='flex'};
@@ -3906,8 +3923,8 @@ new MutationObserver(()=>$('#gear').classList.toggle('on',$('#panel').style.disp
 markTf();$('#minUsd').value=S.minUsd||'';$('#bucket').value=S.bucket;$('#range').value=S.range;
 $('#sb').checked=S.bids;$('#sa').checked=S.asks;
 $('#tfs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tf=b.dataset.tf;save();markTf();if(chart)load();if(S.view==='tv')showTV()};
-const upd=()=>{const oh=S.hist;S.hist=$('#hist').value;S.ptf=$('#ptf').value;pcKey='';if(oh!==S.hist&&cur)setTimeout(load,0);['pt','ptl','ptr','pfl','pac','pcu','pdb'].forEach(k=>{S[k]=$('#'+k).checked});$('#patb').classList.toggle('on',S.pt);patT=0;S.minUsd=+$('#minUsd').value||0;S.bucket=+$('#bucket').value;S.range=+$('#range').value;S.bids=$('#sb').checked;S.asks=$('#sa').checked;S.top=Math.max(1,Math.min(50,+$('#topn').value||8));S.prof=$('#sprof').checked;S.fit=$('#sfit').checked;S.lad=$('#slad').checked;applySide();try{chart&&chart.priceScale('right').applyOptions({autoScale:true})}catch(e){}S.tbl=$('#stb').checked;S.tper=$('#tper').value;S.tnat=$('#tnat').checked;S.tnl=Math.max(2,Math.min(100,+$('#tnl').value||14));S.tsz=+$('#tsz').value;save();if(cur)startStats(cur,gen);lastCalc=0;list=[];seen.clear();fading=[]};
-['hist','ptf','pt','ptl','ptr','pfl','pac','pcu','pdb','minUsd','bucket','range','sb','sa','topn','sprof','sfit','slad','stb','tper','tnat','tnl','tsz'].forEach(i=>$('#'+i).onchange=upd);
+const upd=()=>{const oh=S.hist;S.hist=$('#hist').value;S.ptf=$('#ptf').value;pcKey='';if(oh!==S.hist&&cur)setTimeout(load,0);['pt','ptl','ptr','pfl','pac','pcu','pdb'].forEach(k=>{S[k]=$('#'+k).checked});$('#patb').classList.toggle('on',S.pt);patT=0;S.minUsd=+$('#minUsd').value||0;S.bucket=+$('#bucket').value;S.range=+$('#range').value;S.bids=$('#sb').checked;S.asks=$('#sa').checked;S.top=Math.max(1,Math.min(50,+$('#topn').value||8));S.prof=$('#sprof').checked;S.fit=$('#sfit').checked;S.lad=$('#slad').checked;applySide();try{chart&&chart.priceScale('right').applyOptions({autoScale:true})}catch(e){}S.vsp=$('#svsp').checked;S.tbl=$('#stb').checked;S.tper=$('#tper').value;S.tnat=$('#tnat').checked;S.tnl=Math.max(2,Math.min(100,+$('#tnl').value||14));S.tsz=+$('#tsz').value;save();if(cur)startStats(cur,gen);lastCalc=0;list=[];seen.clear();fading=[]};
+['hist','ptf','pt','ptl','ptr','pfl','pac','pcu','pdb','minUsd','bucket','range','sb','sa','topn','sprof','sfit','slad','stb','svsp','tper','tnat','tnl','tsz'].forEach(i=>$('#'+i).onchange=upd);
 /* если сеть моргнула при запуске — пробуем снова, пока не загрузится */
 function startBubbles(n){initBubbles().catch(()=>{$('#hint').textContent='Нет связи с '+EXN()+', пробую снова… (проверьте интернет/VPN)';setTimeout(()=>{if(!coins.size)startBubbles((n||0)+1)},Math.min(15000,3000*((n||0)+1)))})}
 startBubbles(0);
