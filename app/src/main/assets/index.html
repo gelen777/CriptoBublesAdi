@@ -2808,7 +2808,7 @@ function cmpReload(){if(CMP.sp)cmpSplit(CMP.sp);const ov=CMP.ov.map(o=>o.s);CMP.
    Цели берутся из зон остановки (киты в стакане, прошлые объёмы, развороты); если зон нет — из волатильности (ATR). */
 var AN={on:LS.get('cbAn',false),ln:LS.get('cbAnL',true),open:LS.get('cbAnO',false),r:null,key:'',busy:0,t:0,gen:0};
 const ancl=(x,a,b)=>Math.max(a,Math.min(b,x));
-async function anRun(force){if(!AN.on||!cur||!chart)return;const sym=cur,mk=CM,key=mk+sym+S.tf;
+async function anRun(force){if(!AN.on||!cur||!chart)return;const sym=cur,mk=CM,key=mk+sym;/* анализ всегда по 1ч и 4ч, не по таймфрейму графика (на 15м/1м выводы шумные) */
   if(!force&&AN.key===key&&(Date.now()-AN.t<60000||AN.busy))return;
   const g=++AN.gen;AN.busy=1;if(AN.key!==key){AN.r=null;AN.key=key}anCard();
   try{const fut=mk==='fut'&&EXB(),fd=p=>fut?bjf(p).catch(()=>null):Promise.resolve(null);
@@ -2825,7 +2825,7 @@ async function anRun(force){if(!AN.on||!cur||!chart)return;const sym=cur,mk=CM,k
     if(cl4.length>60){const f20=emaA(cl4,20),f50=emaA(cl4,50),m=cl4.length-1,t4=(f20[m]-f50[m])/(atr4*1.5);add('t4',t4,.14,'Тренд 4ч: '+(t4>.2?'вверх':t4<-.2?'вниз':'боковик'))}
     /* импульс */
     const r4=(cl1[n]/cl1[n-4]-1),mom=r4*price/(atr1*3);add('mom',mom,.12,'Движение за 4ч: '+(r4>=0?'+':'')+cm((r4*100).toFixed(2))+'%');
-    if(candles.length>20){const c=candles,m=c.length-1,a=atrN(c,20)||1,mv=(c[m].c-c[m-10].c)/(a*4);add('tf',mv,.06,'Импульс на текущем ТФ: '+(mv>.2?'вверх':mv<-.2?'вниз':'слабый'))}
+    {const m=n,mv=(cl1[m]-cl1[m-10])/(atr1*4);add('tf',mv,.06,'Импульс за 10ч: '+(mv>.2?'вверх':mv<-.2?'вниз':'слабый'))}
     /* объём */
     const q2=h1[n].q+h1[n-1].q,qb=h1.slice(-26,-2).reduce((a,x)=>a+x.q,0)/12||1,vr=q2/qb;
     if(vr>=1.3)add('vol',(vr-1.2)/3*Math.sign(r4||1),.1,'Объём ×'+cm(vr.toFixed(1))+' к обычному — '+(r4>=0?'покупают':'продают'));
@@ -2863,7 +2863,9 @@ async function anRun(force){if(!AN.on||!cur||!chart)return;const sym=cur,mk=CM,k
     const tg1=ahead[0]?(up?ahead[0].lo:ahead[0].hi):proj,tg2=ahead[1]?(up?ahead[1].lo:ahead[1].hi):ahead[0]?null:price+sg*atr1*Math.max(3.5,7*Math.abs(dd));
     const stop=back[0]?(up?back[0].lo-atr1*.2:back[0].hi+atr1*.2):price-sg*atr1*1.5;
     const hrs=Math.pow(Math.abs(tg1-price)/atr1,2),eta=hrs<1?'до часа':Math.round(Math.max(1,hrs*.6))+'–'+Math.round(Math.max(2,hrs*1.6))+' ч';
-    const rng=side?{hi:(Z.filter(z=>z.up&&z.lo>price).sort((a,b)=>a.lo-b.lo)[0]||{}).lo,lo:(Z.filter(z=>!z.up&&z.hi<price).sort((a,b)=>b.hi-a.hi)[0]||{}).hi}:null;
+    let rng=null;if(side){const R24=h1.slice(-24),dh=Math.max(...R24.map(x=>x.h)),dl=Math.min(...R24.map(x=>x.l));
+      const zh=(Z.filter(z=>z.up&&z.lo>price+atr1).sort((a,b)=>a.lo-b.lo)[0]||{}).lo,zl=(Z.filter(z=>!z.up&&z.hi<price-atr1).sort((a,b)=>b.hi-a.hi)[0]||{}).hi;
+      rng={hi:zh&&zh<dh*1.03?zh:Math.max(dh,price+atr1),lo:zl&&zl>dl*.97?zl:Math.min(dl,price-atr1)}}
     let BK={B:[],vd:0};try{BK=anBooks(h1,atr1,oi,sym)}catch(e){}
     AN.r={BK,sym,price,up,side,conf,conf0,dd,P:P.sort((a,b)=>Math.abs(b.v*b.w)-Math.abs(a.v*a.w)),pro,con,tg1,tg2,stop,eta,z1:ahead[0],z2:ahead[1],zb:back[0],rng,fut,t:Date.now()};
     AN.t=Date.now();try{alRec(AN.r,mk)}catch(e){}
@@ -2926,10 +2928,10 @@ function anCard(){const el=$('#anc'),b=$('#anb');if(b)b.classList.toggle('on',AN
   if(!r||r.sym!==cur&&!r.err)h='<div class="anh"><b>🧠 Анализирую '+esc((cur||'').replace('USDT',''))+'…</b><button data-a="x">✕</button></div><div class="anl">Смотрю тренд, объёмы, стакан, китов, новости, весь рынок'+(CM==='fut'?' и фьючерсы':'')+'</div>';
   else if(r.err)h='<div class="anh"><b>🧠 Не удалось проанализировать</b><button data-a="re">⟳</button><button data-a="x">✕</button></div><div class="anl">Нет данных — проверьте интернет и нажмите ⟳</div>';
   else{const col=r.side?'#ffd54f':r.up?'#26dc96':'#ff5c5c',dir=r.side?'↔ БОКОВИК':r.up?'▲ РОСТ':'▼ ПАДЕНИЕ';
-    h='<div class="anh"><b style="color:'+col+'">'+dir+'</b>'+(r.side?'':'<em title="Уверенность прогноза" style="color:'+col+'">'+r.conf+'%</em>')+'<span>'+(r.side?'нет явного направления':'')+'</span>'
+    h='<div class="anh"><b style="color:'+col+'">'+dir+'</b>'+(r.side?'':'<em title="Уверенность прогноза" style="color:'+col+'">'+r.conf+'%</em>')+'<span>'+(r.side?'нет направления · по 1ч–4ч':'по 1ч–4ч')+'</span>'
       +'<button data-a="ln" class="'+(AN.ln?'on':'')+'" title="Линии на графике">📏</button><button data-a="tg" title="Подробнее">'+(AN.open?'▴':'▾')+'</button><button data-a="re"'+(AN.busy?' disabled':'')+'>'+(AN.busy?'⏳':'⟳')+'</button><button data-a="x">✕</button></div>';
     if(!AN.open)h+='<div class="anl ans">'+(r.side?(r.rng&&r.rng.lo&&r.rng.hi?'↔ '+fPr(r.rng.lo)+' – '+fPr(r.rng.hi):'Ждите выхода из диапазона'):'🎯 <b>'+fPr(r.tg1)+'</b> '+anPc(r.tg1,r.price)+' · ✖ '+fPr(r.stop)+' · ⏱ '+r.eta)+'</div>'+anBkLine(r);
-    else if(r.side)h+='<div class="anl">Скорее всего цена будет ходить '+(r.rng&&r.rng.lo?'от <b>'+fPr(r.rng.lo)+'</b> ('+anPc(r.rng.lo,r.price)+')':'')+(r.rng&&r.rng.hi?' до <b>'+fPr(r.rng.hi)+'</b> ('+anPc(r.rng.hi,r.price)+')':'')+'. Ждите выхода из диапазона.</div>';
+    else if(r.side)h+='<div class="anl">По часовому и 4-часовому графику явного направления нет. Скорее всего цена будет ходить '+(r.rng&&r.rng.lo?'от <b>'+fPr(r.rng.lo)+'</b> ('+anPc(r.rng.lo,r.price)+')':'')+(r.rng&&r.rng.hi?' до <b>'+fPr(r.rng.hi)+'</b> ('+anPc(r.rng.hi,r.price)+')':'')+'. Ждите выхода из диапазона.</div>';
     else h+='<div class="anl">🎯 Цель 1: <b>'+fPr(r.tg1)+'</b> ('+anPc(r.tg1,r.price)+')'+(r.z1?anZtxt(r.z1):' по волатильности')
       +(r.tg2?'<br>🎯 Цель 2: <b>'+fPr(r.tg2)+'</b> ('+anPc(r.tg2,r.price)+')'+anZtxt(r.z2):'')
       +'<br>✖ Отмена прогноза: <b>'+fPr(r.stop)+'</b> ('+anPc(r.stop,r.price)+')'+(r.zb?anZtxt(r.zb):'')+'<br>⏱ Примерно за '+r.eta+' · сигналов за: '+r.pro+', против: '+r.con+'</div>';
