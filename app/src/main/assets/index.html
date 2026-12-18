@@ -514,6 +514,9 @@ body.th2 #bw{background:#000}
 #ptc{position:absolute;left:6px;top:44px;z-index:4;display:none;width:min(330px,calc(100% - 80px));padding:5px 6px 5px 8px;font-size:12px;color:#d1d4dc;line-height:1.45}
 #ptc .pth{display:flex;align-items:center;gap:6px}#ptc .pth b{white-space:nowrap;font-size:12.5px;color:#b9caff}#ptc .pth span{flex:1;min-width:0;color:#8b93a7;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ptc button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:7px;padding:2px 7px;font-size:12px;min-width:26px}
+#ptc em{font-style:normal;font-weight:700;white-space:nowrap}#ptc em.up{color:#26a69a}#ptc em.dn{color:#ef5350}
+#ptc small{display:block;font-size:11px;color:#9aa3b5;margin-top:3px;line-height:1.5}#ptc small u{text-decoration:none;color:#6b7386}#ptc .ptr{cursor:pointer}
+#ptc{max-height:60%;overflow-y:auto}
 #ptc .ptr{display:flex;gap:7px;align-items:flex-start;padding:3px 0;border-top:1px solid rgba(255,255,255,.05)}#ptc .ptr i{flex:none;width:8px;height:8px;border-radius:2px;margin-top:5px}
 #whc .whbar{margin:4px 0 2px}#whc .whr2{position:static;margin-left:6px;padding:2px 8px}
 #main.drw #ptc{left:62px}
@@ -3049,7 +3052,7 @@ let PLEG=null,PATS=[],patT=0,PSRC=null,PC=null,pcT=0,pcKey='';
 const TFO=['1m','3m','5m','15m','30m','1h','2h','4h','1d','1w'];
 const patTf=()=>{const t=S.ptf||'4h';return t==='chart'||TFO.indexOf(S.tf)>=TFO.indexOf(t)?S.tf:t};
 /* свечи для поиска фигур на старшем таймфрейме (обновляются раз в минуту) */
-let pcBusy=false;async function loadPC(){const tf=patTf();if(tf===S.tf){PC=null;return}if(pcBusy||!candles.length)return;const key=CM+cur+tf;if(key===pcKey&&Date.now()-pcT<60000)return;pcKey=key;pcT=Date.now();pcBusy=true;try{const k=await apiK(CM,cur,tf,500);if(key===pcKey)PC=k.map(r=>({t:r[0]/1000,h:+r[2],l:+r[3],c:+r[4]}))}catch(e){pcT=Date.now()-45000}finally{pcBusy=false}}
+let pcBusy=false;async function loadPC(){const tf=patTf();if(tf===S.tf){PC=null;return}if(pcBusy||!candles.length)return;const key=CM+cur+tf;if(key===pcKey&&Date.now()-pcT<60000)return;pcKey=key;pcT=Date.now();pcBusy=true;try{const k=await apiK(CM,cur,tf,500);if(key===pcKey)PC=k.map(r=>({t:r[0]/1000,h:+r[2],l:+r[3],c:+r[4],v:+r[5]}))}catch(e){pcT=Date.now()-45000}finally{pcBusy=false}}
 function atrN(c,n){let s=0,k=0;for(let i=Math.max(1,c.length-n);i<c.length;i++){s+=Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c));k++}return k?s/k:0}
 function pivots(c,k,from){const H=[],L=[];for(let i=Math.max(k,from);i<c.length-k;i++){let ih=1,il=1;for(let j=i-k;j<=i+k;j++){if(j===i)continue;if(c[j].h>c[i].h)ih=0;if(c[j].l<c[i].l)il=0}if(ih)H.push({i,p:c[i].h});if(il)L.push({i,p:c[i].l})}return {H,L}}
 /* линия через две точки-разворота: внутри не должно быть заметных пробоев; выбираем ту, что касается цены чаще */
@@ -3070,14 +3073,29 @@ function fitLine(c,P,res,atr,n){
 }
 function findPats(cc){
   const c=cc,n=c.length,out=[];if(n<40)return out;
+  if(c.slice(-6).every(x=>x.h===x.l))return out;   /* торги стоят (свечи без движения) — фигур нет */
   const atr=atrN(c,100)||1e-9,last=c[n-1].c,{H,L}=pivots(c,3,n-160);
   const brk=(val,up)=>up?last>val+.15*atr:last<val-.15*atr;
+  /* ---- вероятность: базовая статистика фигуры (Булковский, «Encyclopedia of Chart Patterns», округлённо)
+     + поправки: пробой уже был, объём, тренд (EMA50), качество фигуры. Итог 25–85% — это оценка, не гарантия. ---- */
+  const E50=emaA(c.map(x=>x.c),50),e50=E50[n-1],e50p=E50[Math.max(0,n-11)],trUp=last>e50&&e50>e50p,trDn=last<e50&&e50<e50p;
+  const hasV=c.slice(-30).some(x=>x.v>0),avgV=(a,b)=>{let t=0,k=0;for(let i=Math.max(0,a);i<=Math.min(n-1,b);i++){t+=c[i].v||0;k++}return k?t/k:0};
+  const vNow=hasV?((c[n-1].v||0)+(c[n-2].v||0))/2/(avgV(n-22,n-3)||1):0;
+  const f1=x=>cm(x.toFixed(1));
+  const vFade=(a,b)=>{if(!hasV||b-a<3)return null;const w=avgV(a,b),pre=avgV(a-(b-a+1),a-1);return pre>0?w/pre:null};
+  const mkPr=(dir,base,o)=>{let p=base;const W=['База: '+base+'% — так чаще всего ведёт себя эта фигура'];
+    if(o.brk){p+=10;W.push('+10 пробой уже произошёл (закрытие за линией)');
+      if(hasV){if(vNow>=1.5){p+=5;W.push('+5 пробой на объёме ×'+f1(vNow))}else if(vNow<.9){p-=6;W.push('−6 пробой без объёма — риск ложного')}}}
+    if(dir==='up'?trUp:trDn){p+=4;W.push('+4 по тренду (цена и EMA50 '+(dir==='up'?'растут':'падают')+')')}
+    else if(dir==='up'?trDn:trUp){p-=5;W.push('−5 против тренда (EMA50)')}
+    (o.adj||[]).forEach(([d,t])=>{if(!d)return;p+=d;W.push((d>0?'+'+d:'−'+(-d))+' '+t)});
+    p=Math.round(Math.max(25,Math.min(o.brk?85:75,p)));return {dir,p,tgt:o.tgt,stop:o.stop,why:W}};
   const res=fitLine(c,H,true,atr,n),sup=fitLine(c,L,false,atr,n);
   /* треугольники и клинья */
   let tri=null;
   if(S.ptr&&res&&sup){
     const s0=Math.max(res.i1,sup.i1),w0=res.v(s0)-sup.v(s0),w1=res.v(n-1)-sup.v(n-1),fl=.04*atr,mr=res.m,ms=sup.m;
-    if(w0>0&&w1>0&&w1<w0*.8&&n-1-s0>=10){
+    if(w0>0&&w1>0&&w1<w0*.8&&n-1-s0>=10&&res.t+sup.t>=5){   /* классика: не меньше 5 касаний на двух линиях */
       let nm=null,dir='';
       if(mr<-fl&&ms>fl){nm='Симметричный треугольник';dir='возможен пробой в любую сторону'}
       else if(Math.abs(mr)<=fl&&ms>fl){nm='Восходящий треугольник';dir='чаще пробой вверх'}
@@ -3086,7 +3104,12 @@ function findPats(cc){
       else if(mr<-fl&&ms<-fl){nm='Нисходящий клин';dir='чаще пробой вверх'}
       if(nm){
         const up=brk(res.v(n-1),true),dn=brk(sup.v(n-1),false);
-        tri={k:'tri',short:nm,col:'186,104,255',lines:[[res.i1,res.p1,n-1,res.v(n-1)],[sup.i1,sup.p1,n-1,sup.v(n-1)]],
+        /* направление и база: восх. треуг. 64% вверх, нисх. 64% вниз, симм. — по тренду 54%, восх. клин 62% вниз, нисх. клин 65% вверх */
+        const B={'Восходящий треугольник':['up',64],'Нисходящий треугольник':['dn',64],'Симметричный треугольник':[trDn?'dn':'up',54],'Восходящий клин':['dn',62],'Нисходящий клин':['up',65]}[nm];
+        let pd=B[0],pb=B[1];if(up||dn){const d2=up?'up':'dn';if(d2!==pd){pd=d2;pb=52}}
+        const rt=res.v(n-1),st=sup.v(n-1),vf=vFade(s0,n-2),tt=res.t+sup.t;
+        const pr=mkPr(pd,pb,{brk:up||dn,tgt:pd==='up'?rt+w0:st-w0,stop:pd==='up'?st:rt,adj:[[tt>=7?4:0,tt+' касаний линий — фигура чёткая'],[vf!=null&&vf<.8?4:0,'объём затухает внутри фигуры']]});
+        tri={k:'tri',short:nm,col:'186,104,255',pr,lines:[[res.i1,res.p1,n-1,res.v(n-1)],[sup.i1,sup.p1,n-1,sup.v(n-1)]],
           lab:{i:n-1,p:(res.v(n-1)+sup.v(n-1))/2,t:'△ '+nm+' — '+(up?'ПРОБОЙ ВВЕРХ':dn?'ПРОБОЙ ВНИЗ':dir)}};
         out.push(tri);
       }
@@ -3094,17 +3117,35 @@ function findPats(cc){
   }
   /* линии тренда */
   if(S.ptl&&!tri){
-    if(res&&res.t>=3)out.push({k:'tl',short:'Сопротивление',col:'239,83,80',dash:1,lines:[[res.i1,res.p1,n-1,res.v(n-1)]],lab:{i:n-1,p:res.v(n-1),t:'Линия сопротивления ('+res.t+(res.t>=5?' касаний)':' касания)')+(brk(res.v(n-1),true)?' — ПРОБОЙ ВВЕРХ':'')}});
-    if(sup&&sup.t>=3)out.push({k:'tl',short:'Поддержка',col:'38,166,154',dash:1,lines:[[sup.i1,sup.p1,n-1,sup.v(n-1)]],lab:{i:n-1,p:sup.v(n-1),t:'Линия поддержки ('+sup.t+(sup.t>=5?' касаний)':' касания)')+(brk(sup.v(n-1),false)?' — ПРОБОЙ ВНИЗ':'')}});
+    /* линия держит тем чаще, чем больше касаний: 3 — ~55%, каждое следующее +3% (до 70%). После пробоя — 58% в сторону пробоя */
+    const tlPr=(ln,isR)=>{const v=ln.v(n-1),b=brk(v,isR);return b?mkPr(isR?'up':'dn',58,{brk:1,tgt:null,stop:v+(isR?-.5:.5)*atr})
+      :mkPr(isR?'dn':'up',Math.min(70,55+(ln.t-3)*3),{tgt:null,stop:v+(isR?.5:-.5)*atr,adj:[[ln.t>=5?2:0,'много касаний']]})};
+    if(res&&res.t>=3)out.push({k:'tl',short:'Сопротивление',col:'239,83,80',dash:1,pr:tlPr(res,true),lines:[[res.i1,res.p1,n-1,res.v(n-1)]],lab:{i:n-1,p:res.v(n-1),t:'Линия сопротивления ('+res.t+(res.t>=5?' касаний)':' касания)')+(brk(res.v(n-1),true)?' — ПРОБОЙ ВВЕРХ':'')}});
+    if(sup&&sup.t>=3)out.push({k:'tl',short:'Поддержка',col:'38,166,154',dash:1,pr:tlPr(sup,false),lines:[[sup.i1,sup.p1,n-1,sup.v(n-1)]],lab:{i:n-1,p:sup.v(n-1),t:'Линия поддержки ('+sup.t+(sup.t>=5?' касаний)':' касания)')+(brk(sup.v(n-1),false)?' — ПРОБОЙ ВНИЗ':'')}});
   }
   /* флаги ищем раньше накопления, чтобы не дублировать одну и ту же зону */
   let flg=null;
+  /* флаг (правила Булковского / Мерфи):
+     1) флагшток — резкое движение за 3–12 свечей, ≥ 4 ATR, ≥ 1 ATR на свечу; считается от минимума до МАКСИМУМА (для медвежьего наоборот);
+     2) вершина флагштока — самая высокая точка после его начала: флаг не выходит за неё;
+     3) откат во флаге ≤ 50% флагштока, считая ОТ ВЕРШИНЫ (раньше считали от закрытия свечи — так и получался «флаг» после обвала);
+     4) флаг — узкий канал (≤ 50% флагштока), идёт вбок или против флагштока, длится 4–20 свечей и не дольше 4 флагштоков;
+     5) цель — высота флагштока от пробоя канала. */
   if(S.pfl){
-    for(let Ln=5;Ln<=20&&!flg;Ln++){const j1=n-1-Ln;
-      for(let P=3;P<=12;P++){const j0=j1-P;if(j0<1)break;const mv=c[j1].c-c[j0].c;if(Math.abs(mv)<4*atr||Math.abs(mv)/P<atr)continue;
-        const bull=mv>0;let hi=-Infinity,lo=Infinity;for(let i=j1+1;i<n;i++){hi=Math.max(hi,c[i].h);lo=Math.min(lo,c[i].l)}
-        const retr=bull?(c[j1].c-lo)/mv:(hi-c[j1].c)/-mv;
-        if(retr<.5&&hi-lo<.6*Math.abs(mv)&&(bull?hi<=c[j1].h+.5*atr:lo>=c[j1].l-.5*atr)){flg={j0,j1,bull,hi,lo};break}}}
+    for(let Ln=4;Ln<=20&&!flg;Ln++){const j1=n-1-Ln;
+      for(let P=3;P<=12&&!flg;P++){const j0=j1-P;if(j0<1)break;if(Ln>4*P)continue;
+        for(const bull of [true,false]){
+          const top=bull?c[j1].h:c[j1].l,bot=bull?c[j0].l:c[j0].h,mv=bull?top-bot:bot-top;if(mv<4*atr||mv/P<atr)continue;
+          let ok=true;for(let i=j0;i<=j1;i++)if(bull?(c[i].l<bot||c[i].h>top):(c[i].h>bot||c[i].l<top)){ok=false;break}if(!ok)continue;   /* (1) начало и вершина — крайние точки флагштока */
+          let hi=-Infinity,lo=Infinity;for(let i=j1+1;i<n;i++){hi=Math.max(hi,c[i].h);lo=Math.min(lo,c[i].l)}
+          if(bull?hi>top+.3*atr:lo<top-.3*atr)continue;                                                                                 /* (2) */
+          const retr=bull?(top-lo)/mv:(hi-top)/mv;if(retr>.5)continue;                                                                  /* (3) */
+          if(hi-lo>.5*mv||hi-lo<.3*atr)continue;
+          /* канал флага: наклон по серединам свечей (метод наименьших квадратов) */
+          let sx=0,sy=0,sxx=0,sxy=0,m=0;for(let i=j1+1;i<n;i++){const y=(c[i].h+c[i].l)/2;sx+=i;sy+=y;sxx+=i*i;sxy+=i*y;m++}
+          const sl=m>1?(m*sxy-sx*sy)/(m*sxx-sx*sx||1):0;if(bull?sl>.15*atr:sl<-.15*atr)continue;                                       /* (4) вбок или против */
+          let ou=-Infinity,ol=Infinity;for(let i=j1+1;i<n;i++){ou=Math.max(ou,c[i].h-sl*i);ol=Math.min(ol,c[i].l-sl*i)}
+          flg={j0,j1,bull,hi,lo,mv,retr,sl,ou,ol,bot,top};break}}}
   }
   /* накопление (боковик) */
   if(S.pac){
@@ -3114,17 +3155,26 @@ function findPats(cc){
       for(let i=s-w;i<s;i++){ph=Math.max(ph,c[i].h);pl=Math.min(pl,c[i].l)}
       if(flg&&s>=flg.j0)break;
       if(hi-lo<=4.5*atr&&ph-pl>=1.8*(hi-lo)){
-        const up=last>hi+.1*atr,dn=last<lo-.1*atr;
-        out.push({k:'acc',short:'Накопление',col:'255,213,79',box:[s,n-1,lo,hi],lab:{i:s,p:hi,t:'▭ Накопление '+w+' свечей — '+(up?'ПРОБОЙ ВВЕРХ':dn?'ПРОБОЙ ВНИЗ':'возможен пробой')}});
+        const up=last>hi+.1*atr,dn=last<lo-.1*atr,pre=c[s-w].c<c[s].c,pd=up?'up':dn?'dn':(pre?'up':'dn'),vf=vFade(s,n-2);
+        /* боковик чаще пробивается по прежнему тренду: ~58% */
+        const pr=mkPr(pd,up||dn?(pd===(pre?'up':'dn')?58:52):58,{brk:up||dn,tgt:pd==='up'?hi+(hi-lo):lo-(hi-lo),stop:pd==='up'?lo:hi,adj:[[!(up||dn)&&w>=40?3:0,'долгий боковик ('+w+' свечей) — сильнее пробой'],[vf!=null&&vf<.8?3:0,'объём затухает в боковике']]});
+        out.push({k:'acc',short:'Накопление',col:'255,213,79',pr,box:[s,n-1,lo,hi],lab:{i:s,p:hi,t:'▭ Накопление '+w+' свечей — '+(up?'ПРОБОЙ ВВЕРХ':dn?'ПРОБОЙ ВНИЗ':'возможен пробой')}});
         break;
       }
     }
   }
   /* флаги */
   {const f=flg;
-    if(f){const up=last>f.hi+.1*atr&&f.bull,dn=last<f.lo-.1*atr&&!f.bull;
-      out.push({k:'flag',short:f.bull?'Бычий флаг':'Медвежий флаг',col:f.bull?'38,166,154':'239,83,80',lines:[[f.j0,c[f.j0].c,f.j1,c[f.j1].c]],box:[f.j1,n-1,f.lo,f.hi],
-        lab:{i:f.j1,p:f.bull?f.hi:f.lo,t:'⚑ '+(f.bull?'Бычий флаг — возможен пробой вверх':'Медвежий флаг — возможен пробой вниз')+(up||dn?' (ПРОБОЙ)':'')}})}
+    if(f){const a=f.j1+1,uL=i=>f.ou+f.sl*i,lL=i=>f.ol+f.sl*i,uN=uL(n-1),lN=lL(n-1);
+      /* пробой канала: по флагштоку — подтверждение; против — флаг сломан */
+      const up=last>uN+.1*atr,dn=last<lN-.1*atr,good=f.bull?up:dn,bad=f.bull?dn:up,vf=vFade(a,n-2),pv=hasV?avgV(f.j0,f.j1)/(avgV(f.j0-20,f.j0-1)||1):0;
+      if(!bad){
+        const pr=mkPr(f.bull?'up':'dn',64,{brk:good,tgt:f.bull?uN+f.mv:lN-f.mv,stop:f.bull?f.lo:f.hi,
+          adj:[[f.retr<=.38?4:f.retr>.45?-3:0,'откат '+Math.round(f.retr*100)+'% флагштока'+(f.retr<=.38?' — неглубокий':' — глубоковат')],
+               [vf!=null&&vf<.8?4:0,'объём во флаге падает'],[pv>=2?3:0,'флагшток на объёме ×'+f1(pv)]]});
+        out.push({k:'flag',short:f.bull?'Бычий флаг':'Медвежий флаг',col:f.bull?'38,166,154':'239,83,80',pr,
+          lines:[[f.j0,f.bot,f.j1,f.top],[a,uL(a),n-1,uN],[a,lL(a),n-1,lN]],box:[f.j1,n-1,lN,uN],nobox:1,
+          lab:{i:f.j1,p:f.top,t:'⚑ '+(f.bull?'Бычий флаг — ':'Медвежий флаг — ')+(good?'ПРОБОЙ '+(f.bull?'ВВЕРХ':'ВНИЗ'):'возможен пробой '+(f.bull?'вверх':'вниз'))}})}}
   }
   /* чаша с ручкой */
   if(S.pcu){
@@ -3160,7 +3210,8 @@ function findPats(cc){
       /* линия чаши по ценам: сглаженные минимумы, края — по вершинам */
       /* плавная «U»: от левого края к дну и к правому краю по параболе (не повторяет каждую свечу и не проваливается ниже дна) */
       const pts=[];for(let i=Li;i<=Ri;i++){const t=i<=Bi?(Bi-i)/Math.max(1,Bi-Li):(i-Bi)/Math.max(1,Ri-Bi),top=i<=Bi?Lp:Rp;pts.push([i,Bp-.2*atr+(top-Bp+.2*atr)*Math.pow(t,1.8)])}
-      out.push({k:'cup',short:'Чаша с ручкой',col:'0,188,212',cup:[Li,Lp,Bi,Bp,Ri,Rp],path:pts,lines:[[Li,rim,n-1,rim]].concat(up?[[Ri,rim+d,n-1,rim+d]]:[]),dash:1,
+      const pr=mkPr('up',hasH?62:55,{brk:up,tgt:rim+d,stop:hasH?hl:Bp+d/2,adj:[[hasH?0:0,''],[!hasH?0:pb<=.25?3:0,'ручка неглубокая ('+Math.round(pb*100)+'% чаши)']]});
+      out.push({k:'cup',short:'Чаша с ручкой',col:'0,188,212',pr,cup:[Li,Lp,Bi,Bp,Ri,Rp],path:pts,lines:[[Li,rim,n-1,rim]].concat(up?[[Ri,rim+d,n-1,rim+d]]:[]),dash:1,
         lab:{i:Ri,p:rim,t:'◡ '+(hasH?'Чаша с ручкой':'Чаша')+' — '+(up?'ПРОБОЙ ВВЕРХ, цель '+fPr(rim+d):hasH?'пробой при выходе выше '+fPr(rim):'ручка ещё не сформирована')}});
       break;
     }
@@ -3188,7 +3239,9 @@ function findPats(cc){
           if(broken)continue;
           const tg=top?nk-ht:nk+ht,br=bi>=0;
           if(br&&(n-1-bi>wd||(top?Math.min(...c.slice(bi).map(x=>x.l))<=tg:Math.max(...c.slice(bi).map(x=>x.h))>=tg)))continue;   /* (5) */
-          out.push({k:'dbl',short:top?'Двойная вершина':'Двойное дно',col:top?'239,83,80':'38,166,154',pts:[A,B],lines:[[A.i,nk,n-1,nk],[B.i,tg,n-1,tg]],dash:1,
+          /* без пробоя шеи фигура подтверждается лишь в ~40% случаев; после пробоя — ~70% доходят в сторону пробоя */
+          const pr=br?mkPr(top?'dn':'up',62,{brk:1,tgt:tg,stop:pk}):mkPr(top?'dn':'up',42,{tgt:tg,stop:pk,adj:[[Math.abs(A.p-B.p)<.2*atr?3:0,'вершины почти на одном уровне']]});
+          out.push({k:'dbl',short:top?'Двойная вершина':'Двойное дно',col:top?'239,83,80':'38,166,154',pr,pts:[A,B],lines:[[A.i,nk,n-1,nk],[B.i,tg,n-1,tg]],dash:1,
             lab:{i:B.i,p:B.p,t:(top?'⋀⋀ Двойная вершина — ':'⋁⋁ Двойное дно — ')+(br?'ПРОБОЙ ШЕИ, цель '+fPr(tg):'при пробое шеи '+fPr(nk)+(top?' вниз':' вверх'))}});
           return}}};
     dbl(H,true);dbl(L,false);
@@ -3211,7 +3264,7 @@ function drawPats(w,h,right){
     const col=P.col;ox.strokeStyle=`rgba(${col},.95)`;ox.lineWidth=2;ox.setLineDash(P.dash?[7,5]:[]);
     (P.lines||[]).forEach(([i1,p1,i2,p2])=>{if(i2===N-1&&i2>i1){p2=p1+(p2-p1)/(i2-i1)*(fiEnd-i1)}const x1=X(i1),x2=X(i2),y1=Y(p1),y2=Y(p2);if(x1==null||x2==null||y1==null||y2==null)return;ox.beginPath();ox.moveTo(x1,y1);ox.lineTo(x2,y2);ox.stroke()});
     ox.setLineDash([]);
-    if(P.box){const [i1,i2,lo,hi]=P.box,x1=X(i1),x2=X(i2),y1=Y(hi),y2=Y(lo);if(x1!=null&&x2!=null&&y1!=null&&y2!=null){ox.fillStyle=`rgba(${col},.10)`;ox.fillRect(x1,y1,x2-x1,y2-y1);ox.strokeStyle=`rgba(${col},.8)`;ox.lineWidth=1.2;ox.strokeRect(x1,y1,x2-x1,y2-y1)}}
+    if(P.box&&!P.nobox){const [i1,i2,lo,hi]=P.box,x1=X(i1),x2=X(i2),y1=Y(hi),y2=Y(lo);if(x1!=null&&x2!=null&&y1!=null&&y2!=null){ox.fillStyle=`rgba(${col},.10)`;ox.fillRect(x1,y1,x2-x1,y2-y1);ox.strokeStyle=`rgba(${col},.8)`;ox.lineWidth=1.2;ox.strokeRect(x1,y1,x2-x1,y2-y1)}}
     if(P.path){const Q=P.path.map(([i,v])=>[X(i),Y(v)]).filter(q=>q[0]!=null&&q[1]!=null);if(Q.length>2){ox.strokeStyle=`rgba(${col},.95)`;ox.lineWidth=2.5;ox.beginPath();ox.moveTo(Q[0][0],Q[0][1]);
       for(let k=1;k<Q.length-1;k++){const mx=(Q[k][0]+Q[k+1][0])/2,my=(Q[k][1]+Q[k+1][1])/2;ox.quadraticCurveTo(Q[k][0],Q[k][1],mx,my)}ox.lineTo(Q[Q.length-1][0],Q[Q.length-1][1]);ox.stroke()}}
     else if(P.cup){const [a,ap,b,bp,r,rp]=P.cup,xa=X(a),xb=X(b),xr=X(r),ya=Y(ap),yb=Y(bp),yr=Y(rp);if([xa,xb,xr,ya,yb,yr].every(v=>v!=null)){ox.strokeStyle=`rgba(${col},.95)`;ox.lineWidth=2.5;ox.beginPath();ox.moveTo(xa,ya);ox.bezierCurveTo(xa+(xb-xa)*.35,yb+(yb-ya)*.25,xb-(xb-xa)*.3,yb,xb,yb);ox.bezierCurveTo(xb+(xr-xb)*.3,yb,xr-(xr-xb)*.35,yb+(yb-yr)*.25,xr,yr);ox.stroke()}}
@@ -3348,15 +3401,19 @@ function bnaLines(){if(!series||!cur)return;const want=[];
   else want.forEach((w,i)=>{const l=BNA.ln[i];if(l)try{l.applyOptions({title:w.title,color:w.color})}catch(e){}})}
 function bnaStT(){if(!BNA.k)return '';return '<b>Подключено</b> · ключ …'+esc(String(BNA.k.a).slice(-4))+'<br><small style="color:'+(BNA.err?'#f6465d':'#8b93a7')+'">'+(BNA.err?'⚠ '+esc(BNA.err):BNA.t?'Открытых позиций: '+BNA.pos.length+(BNA.ws&&BNA.ws.readyState===1?' · события в реальном времени':''):'Проверяю…')+'</small>'}
 /* ---- карточка «Фигуры»: свёрнута — одна строка, развёрнута — весь список ---- */
-var PTO=LS.get('cbPtO',false),ptH='';
+var PTO=LS.get('cbPtO',false),ptH='',PTX='';
+const ptPr=r=>r?'<em class="'+(r.dir==='up'?'up':'dn')+'">≈'+r.p+'% '+(r.dir==='up'?'↑':'↓')+'</em>':'';
 function ptCard(){const el=$('#ptc');if(!el)return;
   if(!S.pt||!cur||!PATS.length||S.view==='tv'){if(el.style.display!=='none'){el.style.display='none';ptH='';anLgPos()}return}
-  const tfl=patTf()===S.tf?'':'['+TFL[patTf()]+'] ',L=PATS.filter(P=>P.lab);
-  const row=P=>'<div class="ptr"><i style="background:rgb('+P.col+')"></i><span>'+esc(tfl+P.lab.t)+'</span></div>';
-  const h='<div class="pth"><b>△ Фигуры · '+L.length+'</b><span>'+(PTO?'':esc(L[0]?L[0].lab.t:''))+'</span><button data-p="tg">'+(PTO?'▴':'▾')+'</button><button data-p="x">✕</button></div>'+(PTO?L.map(row).join(''):'');
+  const tfl=patTf()===S.tf?'':'['+TFL[patTf()]+'] ',L=PATS.filter(P=>P.lab).sort((a,b)=>(b.pr?b.pr.p:0)-(a.pr?a.pr.p:0));
+  /* строка: название + вероятность; нажатие — цель, отмена и из чего сложился процент */
+  const row=P=>{const r=P.pr,op=PTX===P.k+P.short;return '<div class="ptr" data-x="'+esc(P.k+P.short)+'"><i style="background:rgb('+P.col+')"></i><span>'+esc(tfl+P.lab.t)+' '+ptPr(r)+
+    (op&&r?'<small>'+(r.tgt?'🎯 цель '+fPr(r.tgt)+' · ':'')+(r.stop?'✖ отмена '+(r.dir==='up'?'ниже ':'выше ')+fPr(r.stop):'')+'<br>'+r.why.map(esc).join('<br>')+
+      '<br><u>Оценка по статистике фигур, не гарантия и не совет.</u></small>':'')+'</span></div>'};
+  const h='<div class="pth"><b>△ Фигуры · '+L.length+'</b><span>'+(PTO?'нажмите на фигуру — почему такой %':L[0]?ptPr(L[0].pr)+' '+esc(L[0].lab.t):'')+'</span><button data-p="tg">'+(PTO?'▴':'▾')+'</button><button data-p="x">✕</button></div>'+(PTO?L.map(row).join(''):'');
   if(h!==ptH){ptH=h;el.innerHTML=h}if(el.style.display!=='block'){el.style.display='block'}anLgPos()}
 $('#ptc').addEventListener('pointerdown',e=>e.stopPropagation(),true);
-$('#ptc').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='tg'){PTO=!PTO;LS.set('cbPtO',PTO);ptH='';ptCard()}else if(b.dataset.p==='x')$('#patb').click()};
+$('#ptc').onclick=e=>{const b=e.target.closest('button');if(!b){const r=e.target.closest('.ptr');if(r){PTX=PTX===r.dataset.x?'':r.dataset.x;ptH='';ptCard()}else if(!PTO){PTO=true;LS.set('cbPtO',PTO);ptH='';ptCard()}return}if(b.dataset.p==='tg'){PTO=!PTO;LS.set('cbPtO',PTO);ptH='';ptCard()}else if(b.dataset.p==='x')$('#patb').click()};
 function draw(){requestAnimationFrame(draw);try{draw0()}catch(e){dbg('ошибка: '+e.message)}}
 /* всплески объёма у минимумов: объём ≥2,5× среднего за 20 свечей, свеча в нижней трети диапазона последних 48 свечей.
    Рядом стоящие всплески — одна метка (первая). Пересчёт только при новой свече. */
