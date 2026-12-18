@@ -2344,17 +2344,29 @@ async function openChart(sym,view){
     vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol',lastValueVisible:false,priceLineVisible:false});
     chart.priceScale('vol').applyOptions({scaleMargins:{top:.82,bottom:0}});
     rebuildInd();
-    chart.subscribeCrosshairMove(legend);chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{if(CMP.ov.length){clearTimeout(cmpNT);cmpNT=setTimeout(cmpNorm,300)}if(CMP.sp&&c2&&cmpLead==='m'&&!c2Raf)c2Raf=requestAnimationFrame(()=>{c2Raf=0;cmpSync()})});
+    chart.subscribeCrosshairMove(legend);chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<40&&histMore&&!histMore.busy)setTimeout(histOlder,0)});chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{if(CMP.ov.length){clearTimeout(cmpNT);cmpNT=setTimeout(cmpNorm,300)}if(CMP.sp&&c2&&cmpLead==='m'&&!c2Raf)c2Raf=requestAnimationFrame(()=>{c2Raf=0;cmpSync()})});
   }
   chart.applyOptions({watermark:{visible:false}});
   load();
 }
+/* догрузка старой истории при прокрутке влево — до самого листинга монеты (не больше 20000 свечей, чтобы телефон не тормозил) */
+let histMore=null;
+async function histOlder(){const H=histMore;if(!H||H.busy||H.end||H.my!==gen||candles.length<2||candles.length>=20000)return;H.busy=true;
+  try{const t0=candles[0].t,more=await kHist(CM,H.sym,H.tf,1000,t0*1000-1,()=>H.my===gen);if(H.my!==gen)return;
+    const add=more.map(r=>({t:r[0]/1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})).filter(x=>x.t<t0);
+    if(add.length<1000){H.end=true;toast('Это начало истории монеты на бирже')}if(!add.length)return;
+    const ts=chart.timeScale(),vr=ts.getVisibleLogicalRange();candles=add.concat(candles);
+    series.setData(candles.map(x=>({time:x.t,open:x.o,high:x.h,low:x.l,close:x.c})));
+    vol.setData(candles.map(x=>({time:x.t,value:x.v||0,color:x.c>=x.o?'rgba(38,166,154,.5)':'rgba(239,83,80,.5)'})));
+    if(vr)ts.setVisibleLogicalRange({from:vr.from+add.length,to:vr.to+add.length});indDirty=1;patT=0;H.keep()}
+  catch(e){}finally{H.busy=false}}
 async function load(){
   closeSock();stats={};bids.clear();asks.clear();list=[];fading=[];seen.clear();synced=false;bookU=0;needSnap=false;PATS=[];patT=0;PC=null;pcKey='';prof=[];bookLo=bookHi=0;sideInit=false;{const sd=$('#side');sd._k=0;sd.innerHTML='<div class="h">Стакан загружается…</div>'}
   const sym=cur,tf=S.tf,my=++gen,s=sym.toLowerCase();
   let k,fromCache=false;const ck=AS.ex+'|'+CM+'|'+sym+'|'+tf;
   const TS={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1d':86400,'1w':604800}[tf]||60,HD={week:7,month:30,year:365}[S.hist]||30;
-  const need=Math.max(400,Math.min(5000,Math.ceil(HD*86400/TS)+20));
+  /* 1д и 1н — вся история с листинга (до 5000 свечей ≈ 13 лет / 95 лет); мельче — по настройке, а старее догружается при прокрутке влево */
+  const need=tf==='1d'||tf==='1w'?5000:Math.max(400,Math.min(5000,Math.ceil(HD*86400/TS)+20));
   /* сначала быстро грузим последние 1000 свечей, остальную историю — фоном */
   {const c=KC.get(ck);if(c&&c.length){k=c;fromCache=true}}
   if(!k)try{k=await kHist(CM,sym,tf,Math.min(1000,need),0,()=>my===gen);if(!k.length)throw 0}catch(e){
@@ -2371,6 +2383,7 @@ async function load(){
   /* при открытии — последние ~120 свечей (как в TradingView): цена в центре, а не прижата в угол из-за старых цен; историю можно листать влево */
   try{chart.applyOptions({timeScale:{minBarSpacing:0.05}});showRecent()}catch(e){chart.timeScale().scrollToRealTime()}
   const keep=()=>{if(my!==gen||candles.length<2)return;KC.delete(ck);KC.set(ck,candles.map(x=>[x.t*1000,x.o,x.h,x.l,x.c,x.v]));while(KC.size>16)KC.delete(KC.keys().next().value)};
+  histMore={my,sym,tf,end:false,busy:false,keep};
   if(fromCache)(async()=>{try{
     const fr=await kHist(CM,sym,tf,1000,0,()=>my===gen);if(my!==gen||!fr.length)return;
     const f0=fr[0][0]/1000,nw=fr.map(r=>({t:r[0]/1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})),tail=candles.filter(x=>x.t>nw[nw.length-1].t);
