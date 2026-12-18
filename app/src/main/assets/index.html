@@ -3620,11 +3620,21 @@ function snapPt(P){if(!POS.mag||!series||!chart||P.t==null)return P;const l=char
   let best=null,bd=16;[k.o,k.h,k.l,k.c].forEach(v=>{const y=series.priceToCoordinate(v);if(y!=null&&Math.abs(y-P.y)<bd){bd=Math.abs(y-P.y);best={v,y}}});
   return best?{...P,v:best.v,y:best.y,t:k.t,x:chart.timeScale().logicalToCoordinate(i)}:P}
 const fmtDur=s=>{s=Math.abs(s);const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return d?d+'д '+(h?h+'ч':''):h?h+'ч '+(m?m+'м':''):m+'м'};
-const fmtUsd=v=>{const a=Math.abs(v);return (v<0?'−':'')+'$'+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(a>=100?0:2))};
+const fmtUsd=v=>{const a=Math.abs(v);return (v<0?'−':'')+'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(a>=100?0:2))};
 function pill(lines,x,y,bg,align){ox.font='600 11.5px system-ui';const lh=15,tw=Math.max(...lines.map(t=>ox.measureText(t).width))+14,th=lines.length*lh+6;
   let px=align==='c'?x-tw/2:align==='r'?x-tw:x;let W=$('#main').clientWidth;try{W-=chart.priceScale('right').width()||60}catch(e){}px=Math.max(4,Math.min(px,W-tw-4));
   ox.fillStyle=bg;ox.beginPath();ox.roundRect?ox.roundRect(px,y-th/2,tw,th,6):ox.rect(px,y-th/2,tw,th);ox.fill();
   ox.fillStyle='#fff';ox.textAlign='left';ox.textBaseline='middle';lines.forEach((t,i)=>ox.fillText(t,px+7,y-th/2+3+lh/2+i*lh));return {x:px,w:tw,h:th}}
+/* надпись линейки не должна прятаться под карточками (Фигуры, Анализ, легенда) и за краем графика */
+function rulerY(lines,mx,cands,y1,bh){ox.font='600 11.5px system-ui';const tw=Math.max(...lines.map(t=>ox.measureText(t).width))+14,th=lines.length*15+6,R=ov.getBoundingClientRect(),H=R.height;
+  let W=$('#main').clientWidth;try{W-=chart.priceScale('right').width()||60}catch(e){}const px=Math.max(4,Math.min(mx-tw/2,W-tw-4));
+  const box=[];['#lg','#ptc','#anc','#whc','#bpc','#tvw','#stat','#dhint','.dhint'].forEach(q=>document.querySelectorAll(q).forEach(el=>{if(!el.offsetParent&&getComputedStyle(el).position!=='fixed')return;const r=el.getBoundingClientRect();if(r.width&&r.height)box.push([r.left-R.left,r.top-R.top,r.right-R.left,r.bottom-R.top])}));
+  const ok=y=>y-th/2>=2&&y+th/2<=H-2&&!box.some(b=>px<b[2]&&px+tw>b[0]&&y-th/2<b[3]+3&&y+th/2>b[1]-3);
+  for(const y of cands)if(ok(y))return y;
+  /* внутри рамки линейки, ищем свободное место сверху вниз */
+  for(let y=Math.max(y1+th/2+4,th/2+2);y<=Math.min(y1+bh-th/2-4,H-th/2-2);y+=8)if(ok(y))return y;
+  for(let y=th/2+2;y<=H-th/2-2;y+=8)if(ok(y))return y;
+  return Math.max(th/2+2,Math.min(cands[0],H-th/2-2))}
 const drKey=()=>'cbDr:'+CM+':'+cur;
 /* «Отменить»: перед каждым сохранением запоминаем прошлое состояние (частые правки подряд — один шаг) */
 let drUndo=[],drSaved='[]',drUT=0,drUL=0;
@@ -3749,7 +3759,8 @@ function drawD(w,h,right){
     ox.strokeStyle=`rgb(${col})`;ox.fillStyle=`rgb(${col})`;ox.lineWidth=1.5;if(bh>12)arr(mx,a.y,mx,b.y);if(bw>12)arr(a.x,my,b.x,my);
     const ta=Math.min(ruler.a.t,ruler.b.t),tb=Math.max(ruler.a.t,ruler.b.t);let vq=0;candles.forEach(k=>{if(k.t>=ta&&k.t<=tb)vq+=k.v*k.c});
     const dv=ruler.b.v-ruler.a.v,pc=(ruler.b.v/ruler.a.v-1)*100,bars=Math.round((ruler.b.t-ruler.a.t)/barSec());
-    pill([(dv>=0?'+':'')+dv.toFixed(prec)+'  ('+(pc>=0?'+':'')+pc.toFixed(2)+'%)',bars+' свеч. · '+fmtDur(ruler.b.t-ruler.a.t)+(vq?' · объём '+fmtUsd(vq):'')],mx,up?y1-26:y1+bh+26,`rgba(${col},.95)`,'c')}}
+    const RL=[(dv>=0?'+':'')+dv.toFixed(prec)+'  ('+(pc>=0?'+':'')+pc.toFixed(2)+'%)',bars+' свеч. · '+fmtDur(ruler.b.t-ruler.a.t)+(vq?' · объём '+fmtUsd(vq):'')];
+    pill(RL,mx,rulerY(RL,mx,up?[y1-26,y1+bh+26]:[y1+bh+26,y1-26],y1,bh),`rgba(${col},.95)`,'c')}}
   ox.restore();
 }
 /* позиция Long/Short как в TradingView: зелёная зона — прибыль, красная — риск.
