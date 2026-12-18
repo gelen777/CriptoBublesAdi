@@ -518,7 +518,7 @@ body.th2 #bw{background:#000}
 #ptc button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:7px;padding:2px 7px;font-size:12px;min-width:26px}
 #ptc em{font-style:normal;font-weight:700;white-space:nowrap}#ptc em.up{color:#26a69a}#ptc em.dn{color:#ef5350}
 #ptc small{display:block;font-size:11px;color:#9aa3b5;margin-top:3px;line-height:1.5}#ptc small u{text-decoration:none;color:#6b7386}#ptc .ptr{cursor:pointer}
-#ptc{max-height:60%;overflow-y:auto}
+#ptc{max-height:60%;overflow-y:auto}#ptc em.wk{color:#8b93a7}
 #ptc .ptr{display:flex;gap:7px;align-items:flex-start;padding:3px 0;border-top:1px solid rgba(255,255,255,.05)}#ptc .ptr i{flex:none;width:8px;height:8px;border-radius:2px;margin-top:5px}
 #whc .whbar{margin:4px 0 2px}#whc .whr2{position:static;margin-left:6px;padding:2px 8px}
 #main.drw #ptc{left:62px}
@@ -3173,7 +3173,10 @@ function findPats(cc,ctx){
   let tri=null;
   if(S.ptr&&res&&sup){
     const s0=Math.max(res.i1,sup.i1),w0=res.v(s0)-sup.v(s0),w1=res.v(n-1)-sup.v(n-1),fl=.04*atr,mr=res.m,ms=sup.m;
-    if(w0>0&&w1>0&&w1<w0*.8&&n-1-s0>=10&&res.t+sup.t>=5){   /* классика: не меньше 5 касаний на двух линиях */
+    /* классика: не меньше 5 касаний на двух линиях; линии заметно сходятся (иначе это канал, а не треугольник/клин);
+       цена внутри фигуры почти всё время между линиями */
+    let inside=0,tot=0;for(let i=s0;i<n-3;i++){tot++;const cc=c[i].c;if(cc<=res.v(i)+.3*atr&&cc>=sup.v(i)-.3*atr)inside++}
+    if(w0>0&&w1>0&&w1<w0*.7&&n-1-s0>=10&&res.t+sup.t>=5&&(!tot||inside/tot>=.85)){
       let nm=null,dir='';
       if(mr<-fl&&ms>fl){nm='Симметричный треугольник';dir='возможен пробой в любую сторону'}
       else if(Math.abs(mr)<=fl&&ms>fl){nm='Восходящий треугольник';dir='чаще пробой вверх'}
@@ -3278,8 +3281,16 @@ function findPats(cc,ctx){
       const sideL=c.slice(Li,Bi+1),sideR=c.slice(Bi,Ri+1);
       const tooHigh=(arr,from,to,rev)=>{let bad=0;arr.forEach((x,k)=>{const f=(rev?k:arr.length-1-k)/Math.max(1,arr.length-1),u=Bp+(to-Bp)*f*f;if(x.h>u+.45*d)bad++});return bad/arr.length};
       if(tooHigh(sideL,Bp,Lp,false)>.12||tooHigh(sideR,Bp,Rp,true)>.12)continue;
-      let fitE=0;for(let i=Li;i<=Ri;i++){const t=i<=Bi?(Bi-i)/Math.max(1,Bi-Li):(i-Bi)/Math.max(1,Ri-Bi),u=Bp+((i<=Bi?Lp:Rp)-Bp)*t*t,m=(c[i].h+c[i].l)/2;fitE+=Math.abs(m-u)}
-      if(fitE/(cw+1)>.22*d)continue;
+      /* (3в) цены должны идти вдоль плавной «U» с обеих сторон: и не выше, и не ниже линии.
+         Так отсекаются «шип вниз → долгая полка → вертикальный памп», которые раньше выглядели как чаша */
+      const Uf=i=>{const t=i<=Bi?(Bi-i)/Math.max(1,Bi-Li):(i-Bi)/Math.max(1,Ri-Bi);return Bp+((i<=Bi?Lp:Rp)-Bp)*Math.pow(t,1.8)};
+      let fitE=0,far=0;for(let i=Li;i<=Ri;i++){const e=Math.abs((c[i].h+c[i].l)/2-Uf(i));fitE+=e;if(e>.3*d)far++}
+      if(fitE/(cw+1)>.15*d||far>(cw+1)*.15)continue;
+      /* (3г) края — настоящие вершины, а не одиночный прокол тенью: закрытия рядом с краем держатся у его уровня */
+      const nearC=(a,b,lv)=>{let m=-Infinity;for(let i=Math.max(0,a);i<=Math.min(n-1,b);i++)m=Math.max(m,c[i].c);return m>=lv-.2*d};
+      if(!nearC(Li-2,Li+3,Lp)||!nearC(Ri-3,Ri+2,Rp))continue;
+      /* (3д) правая сторона растёт постепенно: к 3/4 пути от дна до края цена уже прошла хотя бы четверть подъёма */
+      {const q=Bi+Math.round((Ri-Bi)*.75);if(Ri-Bi>=8&&c[q].c<Bp+.25*(Rp-Bp))continue}
       let hl=Infinity,hli=-1;for(let i=Ri+1;i<n;i++)if(c[i].l<hl){hl=c[i].l;hli=i}
       const hn=n-1-Ri,pb=hl===Infinity?0:(Rp-hl)/d,rim=Math.max(Lp,Rp);
       if(pb>.5||hn>cw/3)continue;                                                                                                 /* (4) */
@@ -3287,7 +3298,7 @@ function findPats(cc,ctx){
       if(up&&Math.max(...c.slice(Ri).map(x=>x.h))>=rim+d)continue;                                                               /* (5) */
       /* линия чаши по ценам: сглаженные минимумы, края — по вершинам */
       /* плавная «U»: от левого края к дну и к правому краю по параболе (не повторяет каждую свечу и не проваливается ниже дна) */
-      const pts=[];for(let i=Li;i<=Ri;i++){const t=i<=Bi?(Bi-i)/Math.max(1,Bi-Li):(i-Bi)/Math.max(1,Ri-Bi),top=i<=Bi?Lp:Rp;pts.push([i,Bp-.2*atr+(top-Bp+.2*atr)*Math.pow(t,1.8)])}
+      const pts=[];for(let i=Li;i<=Ri;i++){const t=i<=Bi?(Bi-i)/Math.max(1,Bi-Li):(i-Bi)/Math.max(1,Ri-Bi),top=i<=Bi?Lp:Rp;pts.push([i,Bp+(top-Bp)*Math.pow(t,1.8)])}
       const pr=mkPr('up',hasH?62:55,{brk:up,lv:rim,tgt:rim+d,stop:hasH?hl:Bp+d/2,adj:[[!hasH?0:pb<=.25?3:0,'ручка неглубокая ('+Math.round(pb*100)+'% чаши)','rtS']]});
       out.push({k:'cup',short:'Чаша с ручкой',col:'0,188,212',pr,cup:[Li,Lp,Bi,Bp,Ri,Rp],path:pts,lines:[[Li,rim,n-1,rim]].concat(up?[[Ri,rim+d,n-1,rim+d]]:[]),dash:1,
         lab:{i:Ri,p:rim,t:'◡ '+(hasH?'Чаша с ручкой':'Чаша')+' — '+(up?'ПРОБОЙ ВВЕРХ, цель '+fPr(rim+d):hasH?'пробой при выходе выше '+fPr(rim):'ручка ещё не сформирована')}});
@@ -3323,6 +3334,10 @@ function findPats(cc,ctx){
             lab:{i:B.i,p:B.p,t:(top?'⋀⋀ Двойная вершина — ':'⋁⋁ Двойное дно — ')+(br?'ПРОБОЙ ШЕИ, цель '+fPr(tg):'при пробое шеи '+fPr(nk)+(top?' вниз':' вверх'))}});
           return}}};
     dbl(H,true);dbl(L,false);
+    /* двойная вершина и двойное дно одновременно противоречат друг другу: оставляем подтверждённую (шея пробита),
+       а если обе не подтверждены — более свежую */
+    const dT=out.find(x=>x.k==='dbl'&&x.short==='Двойная вершина'),dB=out.find(x=>x.k==='dbl'&&x.short==='Двойное дно');
+    if(dT&&dB){const bT=dT.pr&&dT.pr.brk,bB=dB.pr&&dB.pr.brk,drop=bT&&!bB?dB:bB&&!bT?dT:(dT.pts[1].i>=dB.pts[1].i?dB:dT);out.splice(out.indexOf(drop),1)}
   }
   out.forEach(P=>{if(P.pr)try{plApply(P)}catch(e){}});
   return out;
@@ -3558,7 +3573,8 @@ function bnaLines(){if(!series||!cur)return;const want=[];
 function bnaStT(){if(!BNA.k)return '';return '<b>Подключено</b> · ключ …'+esc(String(BNA.k.a).slice(-4))+'<br><small style="color:'+(BNA.err?'#f6465d':'#8b93a7')+'">'+(BNA.err?'⚠ '+esc(BNA.err):BNA.t?'Открытых позиций: '+BNA.pos.length+(BNA.ws&&BNA.ws.readyState===1?' · события в реальном времени':''):'Проверяю…')+'</small>'}
 /* ---- карточка «Фигуры»: свёрнута — одна строка, развёрнута — весь список ---- */
 var PTO=LS.get('cbPtO',false),ptH='',PTX='';
-const ptPr=r=>r?'<em class="'+(r.dir==='up'?'up':'dn')+'">≈'+r.p+'% '+(r.dir==='up'?'↑':'↓')+'</em>':'';
+/* ниже 40% — фигура чаще НЕ срабатывает: красим серым и подписываем «слабо», чтобы «↑ 20%» не читалось как сигнал вверх */
+const ptPr=r=>r?'<em class="'+(r.p<40?'wk':r.dir==='up'?'up':'dn')+'" title="'+(r.p<40?'Слабый сигнал: по статистике чаще не срабатывает':'')+'">≈'+r.p+'% '+(r.dir==='up'?'↑':'↓')+(r.p<40?' слабо':'')+'</em>':'';
 function ptCard(){const el=$('#ptc');if(!el)return;
   if(!S.pt||!cur||!PATS.length||S.view==='tv'){if(el.style.display!=='none'){el.style.display='none';ptH='';anLgPos()}return}
   const tfl=patTf()===S.tf?'':'['+TFL[patTf()]+'] ',L=PATS.filter(P=>P.lab).sort((a,b)=>(b.pr?b.pr.p:0)-(a.pr?a.pr.p:0));
