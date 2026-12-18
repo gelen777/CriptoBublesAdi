@@ -150,6 +150,8 @@ button{cursor:pointer}
 #cmps input{background:#151a24;border:1px solid #2a3142;color:#fff;border-radius:10px;padding:10px;font-size:15px}
 #cmpl{flex:1;overflow-y:auto}.cmpr{display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.05)}.cmpr b{color:#fff;font-size:14px}.cmpr span{flex:1;color:#7d8597;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cmpr i{font-style:normal;font-size:12.5px}.cmpr i.up{color:#26c68c}.cmpr i.dn{color:#ff6b6b}
 #main{position:relative;flex:1;min-width:0}
+/* экран графика не должен прокручиваться сам (иначе всё «съезжает» вверх-влево) */
+#cv,#main,#bub{overflow:clip}
 #dctx{position:absolute;z-index:6;display:none;gap:2px;padding:4px;background:rgba(22,26,36,.96);border:1px solid #2a3142;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #dctx button{width:38px;height:36px;border:0;border-radius:9px;background:transparent;color:#d6dae3;font-size:17px;display:flex;align-items:center;justify-content:center}
 #dctx button.on{background:#2962ff;color:#fff}#dctx .cdot{width:18px;height:18px;border-radius:50%;border:2px solid #fff}
@@ -916,6 +918,10 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
    кроме кэша, журнала ошибок и ключей Binance. У каждого ключа — время изменения: побеждает более новое. */
 const SYCF={key:'AIzaSyBTkyHkyDoNw2bCPZeNVcSsqUwfeUbDiKk',db:'https://adi777-b2af8-default-rtdb.firebaseio.com'};   /* проект Firebase «Adi777»: вход по почте + база, правила — каждый видит только /u/<свой id> */
 const SYX=/^(cbErrLog|cbErrSeen|cbErrNet|cbRf|cbSpotSyms|cbWhL|cbWhS|cbWhEv|cbTr|cbNav|cbK|cbN|cbAcc|cbSyM|cbMkC|cbDraft|cbXcs_.*)$/;
+/* страховка: если браузер всё же сдвинул экран (фокус, выделение, клавиатура) — сразу возвращаем на место */
+document.addEventListener('scroll',e=>{const t=e.target,el=t===document?document.scrollingElement:t;if(!el||!(el===document.scrollingElement||el===document.body||el.id==='cv'||el.id==='main'||el.id==='bub'))return;
+  if(el.scrollTop||el.scrollLeft){el.scrollTop=0;el.scrollLeft=0}},true);
+window.addEventListener('scroll',()=>{if(window.scrollX||window.scrollY)window.scrollTo(0,0)});
 const synOk=k=>typeof k==='string'&&k.slice(0,2)==='cb'&&!SYX.test(k);
 var SYN={t0:Date.now(),touch:0,a:LS.get('cbAcc',null),m:LS.get('cbSyM',{}),ap:0,pT:0,mT:0,busy:0,last:0,err:'',again:0};
 (function(){const P=Storage.prototype,si=P.setItem,ri=P.removeItem;
