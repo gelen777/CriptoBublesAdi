@@ -1054,7 +1054,8 @@ let knDirty=0;
 const saveKN=()=>{knDirty=0;LS.set('cbK',{spot:[...KN.spot],fut:[...KN.fut]});LS.set('cbN',NWL)};
 setInterval(()=>{if(knDirty)saveKN()},20000);document.addEventListener('visibilitychange',()=>{if(document.hidden&&knDirty)saveKN();
   /* вернулись в приложение — сразу освежаем данные периодов */
-  if(!document.hidden){const t=Date.now();coins.forEach(c=>{const h=c.hs;if(h&&h.length&&t-h[h.length-1][0]>40000){c.hs=[];c.hs0=0;c.bt=0;if(PMS[c.bp])c.bp=''}});baseRun=null;baseTok++;visT=0;setTimeout(ensureBase,300)}});
+  /* пузыри НЕ сбрасываем (раньше после 40 сек паузы всё грузилось заново): старые проценты остаются на экране, а пропуск в истории тихо дозаполняется свечами с биржи */
+  if(!document.hidden){const t=Date.now();coins.forEach(c=>{const h=c.hs;if(h&&h.length&&t-h[h.length-1][0]>40000){c.hs0=t;c.bt=0}});baseRun=null;baseTok++;visT=0;setTimeout(ensureBase,300)}});
 const isNew=c=>c.nw&&Date.now()-c.nw<NEWMS;
 function toast(msg,sym){if(window.cbErr&&/не удал|ошибк|нет связи|нет интернета|недоступ|не загруз|не работа/i.test(msg))cbErr.add('app',msg);const t=$('#toast');t.textContent=msg;t.dataset.s=sym||'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>{t.style.display='none'},8000)}
 $('#toast').onclick=e=>{const t=e.currentTarget,s=t.dataset.s;t.style.display='none';if(s==='__upd'){if(window.Android)Android.reload();return}if(s&&coins.has(s))openCoin(s)};
@@ -1133,8 +1134,9 @@ function priceAgo(c,ms){const h=c.hs;if(!h||!h.length)return null;const t=Date.n
   for(let i=h.length-1;i>=0;i--)if(h[i][0]<=t){const a=h[i],b=h[i+1];if(!b)return Date.now()-a[0]<40000?a[1]:null;if(b[0]-a[0]>9e4&&t-a[0]>45000)return null;return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}
   return h[0][1]}
 setInterval(()=>{const t=Date.now(),old=t-372e4;coins.forEach(c=>{if(!(c.p>0))return;
-  /* разрыв больше 40 сек (приложение было свёрнуто/на паузе) — старая история уже не «N минут назад»: сбрасываем */
-  const hl=c.hs&&c.hs.length?c.hs[c.hs.length-1][0]:0;if(hl&&t-hl>40000){c.hs=[];c.hs0=0;c.bt=0;if(PMS[c.bp])c.bp=''}
+  /* разрыв больше 40 сек (приложение было свёрнуто/на паузе): историю не стираем — внутри разрыва priceAgo вернёт «нет данных» и возьмётся база,
+     а свечи с биржи (ensureBase) дозаполнят пропуск */
+  const hl=c.hs&&c.hs.length?c.hs[c.hs.length-1][0]:0;if(hl&&t-hl>40000){c.hs0=t;c.bt=0}
   hsAdd(c,t,c.p);if(!c.hs0)c.hs0=t;const h=c.hs;let k=0;while(k<h.length&&h[k][0]<old)k++;if(k)h.splice(0,k)})},10000);
 const chg=(c,cf)=>{
   if(cf.per==='d1')return c.o?(c.p/c.o-1)*100:0;
