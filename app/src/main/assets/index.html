@@ -3944,7 +3944,8 @@ function posDraw(d,a,b,c,right,sel){
   if(res&&xi>=0){const ex=t2x(candles[xi].t),ey=series.priceToCoordinate(xp);if(ex!=null&&ey!=null){ox.setLineDash([4,3]);ox.strokeStyle=res==='tp'?'#26a69a':'#ef5350';ox.beginPath();ox.moveTo(x1,a.y);ox.lineTo(ex,ey);ox.stroke();ox.setLineDash([]);
     ox.fillStyle=res==='tp'?'#26a69a':'#ef5350';ox.beginPath();ox.arc(ex,ey,6,0,6.2832);ox.fill();ox.fillStyle='#fff';ox.font='800 9px system-ui';ox.textAlign='center';ox.textBaseline='middle';ox.fillText(res==='tp'?'✓':'✕',ex,ey)}}
   const tpUp=b.y<a.y,cx=x1+Math.min(w,right-x1)/2,$u=v=>o.usd?'  ·  '+v:'';
-  if(o.compact){pill(['+'+pt.toFixed(2)+'%'+$u('+'+fmtUsd(K.prof))],cx,b.y+(tpUp?-14:14),'rgba(38,166,154,.95)','c');pill(['−'+ps.toFixed(2)+'%'+$u('−'+fmtUsd(K.loss))],cx,c.y+(tpUp?14:-14),'rgba(239,83,80,.95)','c')}
+  /* у компактной позиции (Binance) плашки % у цели и стопа — только после нажатия на позицию */
+  if(o.compact){if(sel){pill(['+'+pt.toFixed(2)+'%'+$u('+'+fmtUsd(K.prof))],cx,b.y+(tpUp?-14:14),'rgba(38,166,154,.95)','c');pill(['−'+ps.toFixed(2)+'%'+$u('−'+fmtUsd(K.loss))],cx,c.y+(tpUp?14:-14),'rgba(239,83,80,.95)','c')}}
   else{const roe=v=>K.lev>1?' ('+v+')':'';
     pill(['Цель '+tp.toFixed(prec)+'  +'+pt.toFixed(2)+'%'+$u('+'+fmtUsd(K.prof)+roe('+'+K.roeP.toFixed(0)+'% маржи'))],cx,b.y+(tpUp?-14:14),'rgba(38,166,154,.95)','c');
     pill([K.liqFirst?'⚠ Стоп за ликвидацией! Ликв. '+K.liq.toFixed(prec)+' · −'+fmtUsd(K.margin)+' (вся маржа)':'Стоп '+sl.toFixed(prec)+'  −'+ps.toFixed(2)+'%'+$u('−'+fmtUsd(K.loss)+roe('−'+K.roeL.toFixed(0)+'% маржи'))],cx,c.y+(tpUp?14:-14),K.liqFirst?'rgba(255,152,0,.97)':'rgba(239,83,80,.95)','c')}
