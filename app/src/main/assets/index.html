@@ -3962,7 +3962,8 @@ function posDraw(d,a,b,c,right,sel){
   /* главная надпись — за пределами позиции, сразу за подписью стопа (или цели), чтобы не закрывать свечи */
   const th=L.length*15+6,H=$('#main').clientHeight-8,sd=tpUp?1:-1,yS2=c.y+sd*(25+6+th/2),yT2=b.y-sd*(25+6+th/2),fits=y=>y-th/2>46&&y+th/2<H;
   let side=false,my;if(fits(yS2))my=yS2;else if(fits(yT2))my=yT2;else{side=right-x2>175;my=Math.abs(b.y-a.y)>(o.compact?40:70)?(a.y+b.y)/2:a.y}
-  pill(L,side?x2+12:cx,side?a.y:my,res==='tp'?'rgba(38,166,154,.97)':res==='sl'?'rgba(239,83,80,.97)':'rgba(30,34,45,.95)',side?'l':'c');
+  /* главная надпись (LONG/SHORT, плечо, прибыль) — только когда позиция выбрана нажатием, чтобы не закрывать график */
+  if(sel)pill(L,side?x2+12:cx,side?a.y:my,res==='tp'?'rgba(38,166,154,.97)':res==='sl'?'rgba(239,83,80,.97)':'rgba(30,34,45,.95)',side?'l':'c');
   if(d.lock&&sel){ox.font='14px system-ui';ox.textAlign='center';ox.textBaseline='middle';ox.fillText('🔒',x1,a.y);return}
   if(sel){ox.fillStyle='#fff';ox.strokeStyle='#2962ff';ox.lineWidth=2;[a,{x:x1,y:b.y},{x:x1,y:c.y}].forEach(p=>{ox.beginPath();ox.arc(p.x,p.y,7,0,6.2832);ox.fill();ox.stroke()});
     if(!o.ext){ox.fillStyle='#2962ff';ox.fillRect(x2-5,a.y-12,10,24);ox.fillStyle='#fff';ox.font='700 10px system-ui';ox.textAlign='center';ox.fillText('⇔',x2,a.y)}}
