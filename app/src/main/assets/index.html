@@ -132,6 +132,8 @@ button{cursor:pointer}
 #anc button{background:#1a1f2b;border:1px solid #2a3142;color:#d6dae3;border-radius:7px;padding:2px 7px;font-size:12px;min-width:26px}#anc button.on{border-color:#2962ff;background:#1b2a55}
 #anc .anl{margin-top:4px}#anc .anl b{color:#fff}#anc .anw{margin-top:5px;border-top:1px solid #2a3142;padding-top:4px;max-height:38vh;overflow-y:auto}#anc .anw i{font-style:normal;display:inline-block;width:14px}
 #anc .anf{color:#7d8597;font-size:10.5px;margin-top:4px}
+#anc .anhz{display:flex;gap:4px;margin-top:5px}#anc .anhz button{flex:1;padding:3px 2px;font-size:11.5px;white-space:nowrap}#anc .anhz small{color:#8b93a7;font-size:10.5px}
+#anc .anfast{color:#ffd54f;font-weight:600;font-size:11.5px}
 #anc .anbk{cursor:pointer;font-size:11.5px;color:#aab3c6}#anc .anbh{margin:7px 0 3px;font-weight:700;color:#fff;border-top:1px solid #2a3142;padding-top:5px}
 #anc .anbi{display:flex;gap:5px;margin:4px 0;font-size:11.5px;line-height:1.4}#anc .anbi>i{font-style:normal;width:18px;flex:none;text-align:center}#anc .anbi b{color:#d6dae3;font-size:11.5px}
 #whc{position:absolute;left:6px;top:44px;z-index:4;display:none;width:min(330px,calc(100% - 80px));background:rgba(15,19,27,.93);border:1px solid #2a3142;border-radius:10px;padding:5px 30px 5px 8px;font-size:12px;color:#d1d4dc;line-height:1.5}
@@ -2806,7 +2808,7 @@ function cmpReload(){if(CMP.sp)cmpSplit(CMP.sp);const ov=CMP.ov.map(o=>o.s);CMP.
    Собирает в одну оценку: тренд на 1ч и 4ч, импульс, всплеск объёма, RSI, перевес покупателей/продавцов в стакане,
    свежие новости, весь рынок (BTC и сколько монет растёт), фьючерсы (фандинг, открытый интерес, рыночные покупки).
    Цели берутся из зон остановки (киты в стакане, прошлые объёмы, развороты); если зон нет — из волатильности (ATR). */
-var AN={on:LS.get('cbAn',false),ln:LS.get('cbAnL',true),open:LS.get('cbAnO',false),r:null,key:'',busy:0,t:0,gen:0};
+var AN={hz:LS.get('cbAnHz','s'),on:LS.get('cbAn',false),ln:LS.get('cbAnL',true),open:LS.get('cbAnO',false),r:null,key:'',busy:0,t:0,gen:0};
 const ancl=(x,a,b)=>Math.max(a,Math.min(b,x));
 async function anRun(force){if(!AN.on||!cur||!chart)return;const sym=cur,mk=CM,key=mk+sym;/* анализ всегда по 1ч и 4ч, не по таймфрейму графика (на 15м/1м выводы шумные) */
   if(!force&&AN.key===key&&(Date.now()-AN.t<60000||AN.busy))return;
@@ -2868,6 +2870,10 @@ async function anRun(force){if(!AN.on||!cur||!chart)return;const sym=cur,mk=CM,k
       rng={hi:zh&&zh<dh*1.03?zh:Math.max(dh,price+atr1),lo:zl&&zl>dl*.97?zl:Math.min(dl,price-atr1)}}
     let BK={B:[],vd:0};try{BK=anBooks(h1,atr1,oi,sym)}catch(e){}
     AN.r={BK,sym,price,up,side,conf,conf0,dd,P:P.sort((a,b)=>Math.abs(b.v*b.w)-Math.abs(a.v*a.w)),pro,con,tg1,tg2,stop,eta,z1:ahead[0],z2:ahead[1],zb:back[0],rng,fut,t:Date.now()};
+    /* ⚡ быстрое движение: всплеск объёма + сильный ход + деньги входят */
+    {const oiU=P.some(x=>x.k==='oi'&&x.v*(r4>=0?1:-1)>0),natr=atr1/price*100;if(vr>=3&&Math.abs(r4)*100>=Math.max(3,natr*2)&&(oiU||vr>=5))AN.r.fast=(r4>=0?'⚡ Может быстро вырасти: ':'⚡ Может быстро упасть: ')+'объём ×'+cm(vr.toFixed(1))+', за 4ч '+(r4>=0?'+':'')+cm((r4*100).toFixed(1))+'%'+(oiU?', открытый интерес растёт':'')}
+    try{const D=await anD1(mk,sym),BD=sym!=='BTCUSDT'?await anD1(mk,'BTCUSDT').catch(()=>null):null;if(g===AN.gen&&sym===cur&&D&&D.length>=60){
+      AN.r.H={m:anHz('m',h4,D,BD,price,P,fut,oi),l:anHz('l',h4,D,BD,price,P,fut,oi)};['m','l'].forEach(z=>{try{alRec2(z,AN.r.H[z],sym,mk)}catch(e){}})}}catch(e){}
     AN.t=Date.now();try{alRec(AN.r,mk)}catch(e){}
   }catch(e){if(g===AN.gen)AN.r={err:1}}
   finally{if(g===AN.gen){AN.busy=0;anCard()}}}
@@ -2920,26 +2926,86 @@ function anBooks(h1,atr1,oi,sym){const B=[],c=h1,n=c.length-1;if(n<60)return {B,
   /* если прежний объём был накручен — вывод «по объёму» ненадёжен */
   if(B.some(x=>x.ic==='🤖'))B.forEach(x=>{if(x.ic==='📉'||x.ic==='📈'){x.tone=0;x.t+=' Но прежний объём, похоже, был накручен, поэтому сравнение ненадёжно.'}});
   return {B,vd}}
+/* ===== 📅 Три горизонта прогноза =====
+   Часы (1ч–4ч, 1–2 суток) — основной анализ выше.
+   Дни (3–10 дней): тренд 4ч и 1д, ход за неделю, объём по дням, RSI 1д, сжатие волатильности, рынок (BTC 1д).
+   Недели (2–8 недель): цена к EMA50/EMA200 дневным, наклон EMA50, ход за месяц, RSI недельный, объём по неделям, BTC 1д.
+   Цели — максимумы/минимумы за 30/90 дней и за год, иначе по средней дневной/недельной волатильности.
+   Каждый горизонт проверяется отдельно (дни — через 12ч–10 дней, недели — через 3–56 дней) и подстраивает свои веса и %. */
+const D1C=new Map();
+async function anD1(mk,sym){const k=mk+sym,o=D1C.get(k);if(o&&Date.now()-o.t<6e5)return o.d;const a=await apiK(mk,sym,'1d',500);
+  const d=a.map(r=>({t:r[0]/1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],q:+r[7]||(+r[5])*(+r[4])}));D1C.set(k,{t:Date.now(),d});if(D1C.size>30)D1C.delete(D1C.keys().next().value);return d}
+function anHz(z,h4,D,BD,price,PS,fut,oi){const P=[],add=(k,v,w,t)=>{if(v==null||isNaN(v))return;P.push({k:z+'_'+k,v:ancl(v,-1,1),w,t})},n=D.length-1,cl=D.map(x=>x.c),atrD=atrN(D,14)||price*.03,pc=v=>(v>=0?'+':'')+cm((v*100).toFixed(1))+'%';
+  const hi=(a,b)=>Math.max(...D.slice(Math.max(0,n-a),n+1-(b||0)).map(x=>x.h)),lo=(a,b)=>Math.min(...D.slice(Math.max(0,n-a),n+1-(b||0)).map(x=>x.l));
+  const mkt=PS.find(x=>x.k==='mkt'),nw=PS.find(x=>x.k==='news');let btcT=0;
+  if(BD&&BD.length>60){const bc=BD.map(x=>x.c),e=emaA(bc,50),m=bc.length-1;btcT=ancl((bc[m]/e[m]-1)*8,-1,1)}
+  if(z==='m'){
+    if(h4&&h4.length>60){const c4=h4.map(x=>x.c),m=c4.length-1,a4=atrN(h4,24)||atrD/3,f=emaA(c4,20),g=emaA(c4,50),t=(f[m]-g[m])/(a4*1.5);add('t4',t,.18,'Тренд 4ч: '+(t>.2?'вверх':t<-.2?'вниз':'боковик'))}
+    {const f=emaA(cl,20),g=emaA(cl,50),t=(f[n]-g[n])/(atrD*1.5);add('t1d',t,.2,'Тренд 1д: '+(t>.2?'вверх':t<-.2?'вниз':'боковик'))}
+    {const r7=cl[n]/cl[n-7]-1;add('w',(cl[n]-cl[n-7])/(atrD*2.5),.14,'Ход за неделю: '+pc(r7))}
+    {const q3=D.slice(-3).reduce((a,x)=>a+x.q,0)/3,qb=D.slice(-23,-3).reduce((a,x)=>a+x.q,0)/20||1,vr=q3/qb,r3=cl[n]/cl[n-3]-1;if(vr>=1.4)add('vol',(vr-1.2)/2*Math.sign(r3||1),.1,'Объём за 3 дня ×'+cm(vr.toFixed(1))+' к обычному — '+(r3>=0?'покупают':'продают'))}
+    {const r=rsiLast(cl.slice(-60));if(r>=75)add('rsi',-(r-72)/14,.08,'RSI 1д '+Math.round(r)+' — перегрев');else if(r<=28)add('rsi',(30-r)/14,.08,'RSI 1д '+Math.round(r)+' — перепродан')}
+    {const bw=i=>{const a=cl.slice(i-19,i+1),m=a.reduce((s,x)=>s+x,0)/20,sd=Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/20);return m?sd/m:0};if(n>=110){const now=bw(n);let mn=1e9;for(let i=n-90;i<n;i++)mn=Math.min(mn,bw(i));if(now<=mn*1.1)add('sq',0,.01,'Сжатие волатильности (самое узкое за 3 месяца) — возможен резкий выход')}}
+    if(BD)add('btc',btcT,.1,'BTC на дневном: '+(btcT>.2?'выше EMA50':btcT<-.2?'ниже EMA50':'у EMA50'));else if(mkt)add('mkt',mkt.v,.08,mkt.t);
+    if(nw)add('news',nw.v,.06,nw.t)}
+  else{
+    const e50=emaA(cl,50),e200=n>=200?emaA(cl,200):null;
+    add('e50',(cl[n]/e50[n]-1)/(atrD/price*4),.2,'Цена '+(cl[n]>=e50[n]?'выше':'ниже')+' EMA50 дневной ('+pc(cl[n]/e50[n]-1)+')');
+    if(e200)add('e200',(cl[n]/e200[n]-1)/(atrD/price*8),.2,'Цена '+(cl[n]>=e200[n]?'выше':'ниже')+' EMA200 дневной ('+pc(cl[n]/e200[n]-1)+')'+(e50[n]>e200[n]?' · EMA50 выше EMA200 — бычий фон':' · EMA50 ниже EMA200 — медвежий фон'));
+    add('sl',(e50[n]-e50[n-20])/(atrD*3),.15,'Наклон EMA50 за 20 дней: '+((e50[n]-e50[n-20])>0?'вверх':'вниз'));
+    {const r30=cl[n]/cl[Math.max(0,n-30)]-1;add('mo',(cl[n]-cl[Math.max(0,n-30)])/(atrD*6),.13,'Ход за месяц: '+pc(r30))}
+    {const W=[];for(let i=n;i>=6;i-=7)W.unshift(D[i].c);if(W.length>=20){const r=rsiLast(W.slice(-40));if(r>=75)add('rsiw',-(r-72)/14,.08,'RSI недельный '+Math.round(r)+' — перегрев');else if(r<=30)add('rsiw',(32-r)/14,.08,'RSI недельный '+Math.round(r)+' — перепродан')}}
+    {const q4=D.slice(-28).reduce((a,x)=>a+x.q,0)/28,qb=D.slice(-112,-28).reduce((a,x)=>a+x.q,0)/84||1,vr=q4/qb,r=cl[n]/cl[Math.max(0,n-28)]-1;if(vr>=1.3||vr<=.6)add('vol',vr>=1.3?(vr-1)/2*Math.sign(r||1):0,.08,'Объём за 4 недели ×'+cm(vr.toFixed(1))+' к прошлым'+(vr>=1.3?(r>=0?' — интерес растёт':' — продают активнее'):' — интерес падает'))}
+    {const yh=hi(365),dd=cl[n]/yh-1;if(dd<=-.6)add('dd',0,.01,'От максимума за год '+pc(dd)+' — глубоко внизу');else if(dd>=-.08)add('dd',.4,.05,'У максимума за год ('+pc(dd)+') — сильная монета')}
+    if(BD)add('btc',btcT,.14,'BTC на дневном: '+(btcT>.2?'выше EMA50':btcT<-.2?'ниже EMA50':'у EMA50'))}
+  /* самообучение весов этого горизонта */
+  const A=AL.H&&AL.H[z];if(A)P.forEach(x=>{const q=A.fk[x.k];if(q&&q.n>=8){const acc=(q.ok+4)/(q.n+8);x.w*=ancl(1+(acc-.5)*3*Math.min(1,q.n/25),.4,1.8);x.t+=' · угадывал '+Math.round(q.ok/q.n*100)+'%'}});
+  const W=P.reduce((a,x)=>a+x.w,0)||1,dd=P.reduce((a,x)=>a+x.v*x.w,0)/W,up=dd>=0,side=Math.abs(dd)<.1;
+  const pro=P.filter(x=>Math.abs(x.v)>.2&&Math.sign(x.v)===Math.sign(dd)).length,con=P.filter(x=>Math.abs(x.v)>.2&&Math.sign(x.v)!==Math.sign(dd)).length;
+  let conf=side?0:Math.round(ancl(Math.abs(dd)*120*(pro>=3?1:.85)-con*4+25,5,85));const conf0=conf;
+  if(A&&!side){const b=A.cb[Math.floor(conf/10)];if(b&&b.n>=6)conf=Math.round(ancl((conf*12+b.w*100)/(12+b.n),5,95))}
+  /* цели */
+  const aW=z==='m'?atrD:atrD*2.6,sg=up?1:-1,g=aW*.4;
+  const lv=up?[hi(30,1),hi(90,1),hi(365,1)].filter(v=>v>price+g).sort((a,b)=>a-b):[lo(30,1),lo(90,1),lo(365,1)].filter(v=>v<price-g).sort((a,b)=>b-a);
+  const k1=z==='m'?1.6:1.5,k2=z==='m'?3:3;let tg1=lv[0]&&Math.abs(lv[0]-price)<=aW*k2?lv[0]:price+sg*aW*k1;let tg2=lv.find(v=>Math.abs(v-price)>Math.abs(tg1-price)*1.3&&Math.abs(v-price)<=aW*k2)||price+sg*aW*k2;/* дальняя цель — не дальше k2 средних ходов */
+  const sw=z==='m'?lo(10,1):lo(30,1),sh=z==='m'?hi(10,1):hi(30,1),stC=up?sw:sh;let stop=(up?stC<price-aW*.5&&stC>price-aW*2.5:stC>price+aW*.5&&stC<price+aW*2.5)?stC:price-sg*aW*(z==='m'?1.2:1.5);
+  const rng=side?{hi:Math.max(hi(z==='m'?20:60),price+aW*.5),lo:Math.min(lo(z==='m'?20:60),price-aW*.5)}:null;
+  /* у волатильных монет цели вниз по ATR могут уйти ниже нуля — ограничиваем: не ниже 10% цены */
+  /* разумные пределы: дни — цель до ±40%, отмена до 20%; недели — цель до +120%/−60%, отмена до 35% */
+  {const cu=z==='m'?.4:1.2,cd=z==='m'?.4:.6,cs=z==='m'?.2:.35,cl=v=>up?Math.min(v,price*(1+cu)):Math.max(v,price*(1-cd));
+   tg1=cl(tg1);tg2=cl(tg2);if(Math.abs(tg2-price)<Math.abs(tg1-price)*1.15)tg2=null;stop=up?Math.max(stop,price*(1-cs)):Math.min(stop,price*(1+cs))}
+  /* ⚡ быстрый рост/падение на горизонте дней: сжатие + объём + тренд */
+  let fast=null;if(z==='m'){const sq=P.some(x=>x.k==='m_sq'),vl=P.find(x=>x.k==='m_vol');if(!side&&sq&&vl&&Math.sign(vl.v)===sg)fast=(up?'⚡ Может быстро вырасти':'⚡ Может быстро упасть')+': сжатие волатильности и объём растёт'}
+  return {z,up,side,conf,conf0,dd,P:P.sort((a,b)=>Math.abs(b.v*b.w)-Math.abs(a.v*a.w)),pro,con,tg1,tg2,stop,eta:z==='m'?'3–10 дней':'2–8 недель',rng,price,fast}}
+const HZN={s:'Часы',m:'Дни',l:'Недели'},HZS={s:'1ч–4ч, 1–2 суток',m:'4ч–1д, 3–10 дней',l:'1д–1н, 2–8 недель'};
+/* выбранный горизонт; старые результаты без горизонтов показываются как «Часы» */
+function anSel(){const r=AN.r;if(!r||r.err)return r;const z=AN.hz||'s';if(z==='s'||!r.H||!r.H[z])return r;return Object.assign({},r.H[z],{sym:r.sym,fut:r.fut,t:r.t,BK:r.BK,H:r.H,hz:z})}
 const anPc=(p,b)=>{const v=(p/b-1)*100;return (v>=0?'+':'')+cm(v.toFixed(Math.abs(v)<1?2:1))+'%'};
 function anZtxt(z){if(!z)return '';const t=[];if(z.wu)t.push('🐋 кит '+fmtM(z.wu,1));else if(z.tags&&z.tags[0]&&z.tags[0].length<=30)t.push(z.tags[0]);return t.length?' ('+t.join(', ')+')':''}
 function anCard(){const el=$('#anc'),b=$('#anb');if(b)b.classList.toggle('on',AN.on);if(!el)return;
   if(!AN.on||!cur){el.style.display='none';anLgPos();return}
-  const r=AN.r;let h='';
+  const r=anSel();let h='';
   if(!r||r.sym!==cur&&!r.err)h='<div class="anh"><b>🧠 Анализирую '+esc((cur||'').replace('USDT',''))+'…</b><button data-a="x">✕</button></div><div class="anl">Смотрю тренд, объёмы, стакан, китов, новости, весь рынок'+(CM==='fut'?' и фьючерсы':'')+'</div>';
   else if(r.err)h='<div class="anh"><b>🧠 Не удалось проанализировать</b><button data-a="re">⟳</button><button data-a="x">✕</button></div><div class="anl">Нет данных — проверьте интернет и нажмите ⟳</div>';
   else{const col=r.side?'#ffd54f':r.up?'#26dc96':'#ff5c5c',dir=r.side?'↔ БОКОВИК':r.up?'▲ РОСТ':'▼ ПАДЕНИЕ';
-    h='<div class="anh"><b style="color:'+col+'">'+dir+'</b>'+(r.side?'':'<em title="Уверенность прогноза" style="color:'+col+'">'+r.conf+'%</em>')+'<span>'+(r.side?'нет направления · по 1ч–4ч':'по 1ч–4ч')+'</span>'
+    h='<div class="anh"><b style="color:'+col+'">'+dir+'</b>'+(r.side?'':'<em title="Уверенность прогноза" style="color:'+col+'">'+r.conf+'%</em>')+'<span>'+(r.side?'нет направления':'')+'</span>'
       +'<button data-a="ln" class="'+(AN.ln?'on':'')+'" title="Линии на графике">📏</button><button data-a="tg" title="Подробнее">'+(AN.open?'▴':'▾')+'</button><button data-a="re"'+(AN.busy?' disabled':'')+'>'+(AN.busy?'⏳':'⟳')+'</button><button data-a="x">✕</button></div>';
+    h+=anHzRow();if(r.fast)h+='<div class="anl anfast">'+esc(r.fast)+'</div>';
     if(!AN.open)h+='<div class="anl ans">'+(r.side?(r.rng&&r.rng.lo&&r.rng.hi?'↔ '+fPr(r.rng.lo)+' – '+fPr(r.rng.hi):'Ждите выхода из диапазона'):'🎯 <b>'+fPr(r.tg1)+'</b> '+anPc(r.tg1,r.price)+' · ✖ '+fPr(r.stop)+' · ⏱ '+r.eta)+'</div>'+anBkLine(r);
-    else if(r.side)h+='<div class="anl">По часовому и 4-часовому графику явного направления нет. Скорее всего цена будет ходить '+(r.rng&&r.rng.lo?'от <b>'+fPr(r.rng.lo)+'</b> ('+anPc(r.rng.lo,r.price)+')':'')+(r.rng&&r.rng.hi?' до <b>'+fPr(r.rng.hi)+'</b> ('+anPc(r.rng.hi,r.price)+')':'')+'. Ждите выхода из диапазона.</div>';
+    else if(r.side)h+='<div class="anl">На горизонте «'+HZN[r.hz||'s']+'» явного направления нет. Скорее всего цена будет ходить '+(r.rng&&r.rng.lo?'от <b>'+fPr(r.rng.lo)+'</b> ('+anPc(r.rng.lo,r.price)+')':'')+(r.rng&&r.rng.hi?' до <b>'+fPr(r.rng.hi)+'</b> ('+anPc(r.rng.hi,r.price)+')':'')+'. Ждите выхода из диапазона.</div>';
     else h+='<div class="anl">🎯 Цель 1: <b>'+fPr(r.tg1)+'</b> ('+anPc(r.tg1,r.price)+')'+(r.z1?anZtxt(r.z1):' по волатильности')
       +(r.tg2?'<br>🎯 Цель 2: <b>'+fPr(r.tg2)+'</b> ('+anPc(r.tg2,r.price)+')'+anZtxt(r.z2):'')
       +'<br>✖ Отмена прогноза: <b>'+fPr(r.stop)+'</b> ('+anPc(r.stop,r.price)+')'+(r.zb?anZtxt(r.zb):'')+'<br>⏱ Примерно за '+r.eta+' · сигналов за: '+r.pro+', против: '+r.con+'</div>';
     if(AN.open)h+='<div class="anw">'+r.P.map(x=>'<div><i style="color:'+(Math.abs(x.v)<.15?'#8b93a7':x.v>0?'#26dc96':'#ff5c5c')+'">'+(Math.abs(x.v)<.15?'•':x.v>0?'▲':'▼')+'</i>'+esc(x.t)+'</div>').join('')
       +anBkHtml(r)+(r.fut?'':'<div class="anf">На споте нет фьючерсных данных (фандинг, открытый интерес) — на фьючерсах анализ точнее.</div>')
-      +'<div class="anf">🧠 Опыт: '+(AL.all.n?'проверено '+AL.all.n+' прогнозов, сбылось '+Math.round(AL.all.w/AL.all.n*100)+'%. Веса сигналов и % подстраиваются под результат.':'прогнозы проверяются через 1–48 ч, после этого % начнёт подстраиваться.')+'</div>'
+      +'<div class="anf">🧠 Опыт: '+(r.hz&&r.hz!=='s'?anHzExp(r.hz):'')+(r.hz&&r.hz!=='s'?'</div><div class="anf">':'')+'Часы — '+(AL.all.n?'проверено '+AL.all.n+' прогнозов, сбылось '+Math.round(AL.all.w/AL.all.n*100)+'%. Веса сигналов и % подстраиваются под результат.':'прогнозы проверяются через 1–48 ч, после этого % начнёт подстраиваться.')+'</div>'
       +'<div class="anf">Обновлено '+new Date(r.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+' · авто раз в минуту. Это оценка вероятности, а не гарантия — ставьте стоп.</div></div>'}
   el.innerHTML=h;el.style.display='block';anLgPos()}
+function anHzRow(){const R=AN.r;if(!R||R.err)return '';const z=AN.hz||'s',cell=k=>{const x=k==='s'?R:R.H&&R.H[k];
+    const t=!x?(R.H?'—':'…'):x.side?'↔':(x.up?'▲':'▼')+x.conf+'%',col=!x||x.side?'#ffd54f':x.up?'#26dc96':'#ff5c5c';
+    return '<button data-hz="'+k+'" class="'+(z===k?'on':'')+'"><small>'+HZN[k]+'</small> <b style="color:'+col+'">'+t+'</b></button>'};
+  return '<div class="anhz">'+cell('s')+cell('m')+cell('l')+'</div>'}
+function anHzExp(z){const A=AL.H&&AL.H[z];return A&&A.all.n?HZN[z]+' — проверено '+A.all.n+', сбылось '+Math.round(A.all.w/A.all.n*100)+'%. ':HZN[z]+' — проверка через '+(z==='m'?'12ч–10 дней':'3–56 дней')+'. '}
 function anBkLine(r){const B=r.BK&&r.BK.B||[];if(!B.length)return '';const pl=B.filter(x=>x.tone>0).length,mi=B.filter(x=>x.tone<0).length;
   return '<div class="anl ans anbk" data-a="tg">'+(r.BK.vd>=3?'<b style="color:#ffb74d">📉 Объём упал в '+cm(r.BK.vd>=10?String(Math.round(r.BK.vd)):r.BK.vd.toFixed(1))+' '+RZ(r.BK.vd)+'</b> · ':'')+'📚 Книги: '+(pl?'<span style="color:#26dc96">'+pl+' за рост</span>':'')+(pl&&mi?', ':'')+(mi?'<span style="color:#ff5c5c">'+mi+' за падение</span>':'')+(!pl&&!mi?'нейтрально':'')+' ▾</div>'}
 function anBkHtml(r){const B=r.BK&&r.BK.B||[];if(!B.length)return '';
@@ -2952,14 +3018,14 @@ function anLgPos(){const a=$('#anc'),wc=$('#whc'),c=$('#cmplg'),st=$('#stat');le
   if(st){st.style.marginTop='0px';if(last&&st.style.display!=='none'){const rs=st.getBoundingClientRect(),ra=last.getBoundingClientRect(),r0=(a&&a.style.display==='block'?a:last).getBoundingClientRect();
     if(rs.left<ra.right&&rs.right>ra.left&&rs.top<ra.bottom&&rs.bottom>r0.top)st.style.marginTop=(ra.bottom-rs.top+6)+'px'}}}
 $('#anc').addEventListener('pointerdown',e=>e.stopPropagation(),true);
-$('#anc').onclick=e=>{const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a;
+$('#anc').onclick=e=>{const hb=e.target.closest('[data-hz]');if(hb){AN.hz=hb.dataset.hz;LS.set('cbAnHz',AN.hz);anCard();try{draw0()}catch(_){}return}const b=e.target.closest('button,[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='x')anToggle(false);else if(a==='re')anRun(true);else if(a==='tg'){AN.open=!AN.open;LS.set('cbAnO',AN.open);anCard()}
   else if(a==='ln'){AN.ln=!AN.ln;LS.set('cbAnL',AN.ln);anCard()}};
 function anToggle(on){AN.on=on;LS.set('cbAn',on);if(on){anRun(true);toast('🧠 Анализ: прогноз направления, цели и отмена прямо на графике')}anCard()}
 $('#anb').onclick=()=>anToggle(!AN.on);
 setInterval(()=>{if(AN.on&&cur&&$('#cv').style.display!=='none'&&!document.hidden)anRun()},15000);
 /* линии на графике: цели, отмена и стрелка от цены к цели */
-function drawAN(w,h,right){const r=AN.r;if(!AN.on||!AN.ln||!r||r.err||r.sym!==cur||AN.key!==CM+cur+S.tf||!series)return;
+function drawAN(w,h,right){const r=anSel();if(!AN.on||!AN.ln||!r||r.err||r.sym!==cur||AN.key!==CM+cur||!series)return;
   const Y=p=>p==null?null:series.priceToCoordinate(p);ox.save();ox.font='700 11px system-ui';ox.textBaseline='middle';
   const line=(p,col,txt,dash)=>{const y=Y(p);if(y==null||y<0||y>h)return;ox.setLineDash(dash||[]);ox.strokeStyle=col;ox.lineWidth=1.6;ox.beginPath();ox.moveTo(0,y);ox.lineTo(right,y);ox.stroke();ox.setLineDash([]);
     const tw=ox.measureText(txt).width+12,x=right-tw-48;ox.fillStyle=col;ox.beginPath();ox.roundRect?ox.roundRect(x,y-9,tw,18,9):ox.rect(x,y-9,tw,18);ox.fill();ox.fillStyle='#0b0e14';ox.fillText(txt,x+6,y)};
@@ -3380,7 +3446,7 @@ async function plScan(id,tf,c){const K=id+'|'+tf,n=c.length;if(n<80)return;const
 /* фон: 30 крупных монет × 1ч/4ч, по одной задаче раз в 5 с; уже проверенные до последней свечи пропускаем без загрузки */
 let plI=LS.get('cbPLi',0);
 async function plTick(){if(plBusy||document.hidden)return;plBusy=1;try{
-  if(Date.now()-(AL.rt||0)>10*60000){AL.rt=Date.now();await alResolve()}
+  if(Date.now()-(AL.rt||0)>10*60000){AL.rt=Date.now();await alResolve();try{await alResolve2()}catch(e){}}
   if(!PLON)return;const m=AS.mkt==='fut'?'fut':'spot',L=[...coins.values()].filter(c=>!c.st&&!isStable(c)&&c.p>0&&c.vol>0).sort((a,b)=>b.vol-a.vol).slice(0,30).map(c=>c.s);if(!L.length)return;
   for(let k=0;k<L.length*2;k++){plI=(plI+1)%(L.length*2);const s=L[plI>>1],tf=plI&1?'4h':'1h',K=m+':'+s+'|'+tf,sec=tf==='4h'?14400:3600;
     if(PL.mk[K]&&Date.now()/1000-PL.mk[K]<sec*2)continue;LS.set('cbPLi',plI);
@@ -3410,6 +3476,21 @@ function plStatsUI(){const el=$('#plst');if(!el)return;const A=PL.all,r=x=>Math.
 /* ===== самообучение «Анализа»: каждый прогноз проверяется по свечам 1ч (до 48 ч);
    точность каждого сигнала (тренд, объём, стакан, новости, фандинг…) меняет его вес, итоговый % подправляется по факту ===== */
 var AL=Object.assign({pend:[],fk:{},cb:{},all:{n:0,w:0}},LS.get('cbAL',{}));
+if(!AL.H)AL.H={};['m','l'].forEach(z=>{if(!AL.H[z])AL.H[z]={pend:[],fk:{},cb:{},all:{n:0,w:0}}});
+/* дни — одна запись на монету в сутки, недели — раз в неделю; проверка по свечам 4ч / 1д */
+const ALZ={m:{gap:864e5,min:12*36e5,max:10*864e5,tf:'4h',lim:80},l:{gap:7*864e5,min:3*864e5,max:56*864e5,tf:'1d',lim:70}};
+function alRec2(z,r,sym,mk){if(!r||r.side||!r.tg1||!r.stop)return;const A=AL.H[z],now=Date.now();if(A.pend.some(x=>x.s===sym&&now-x.t<ALZ[z].gap))return;
+  const f={};r.P.forEach(x=>{if(Math.abs(x.v)>.2)f[x.k]=Math.sign(x.v)});A.pend.push({s:sym,m:mk,t:now,e:r.price,u:r.up?1:0,c:r.conf0||r.conf,tg:r.tg1,st:r.stop,f});
+  if(A.pend.length>150)A.pend.splice(0,A.pend.length-150);LS.set('cbAL',AL)}
+async function alResolve2(){const now=Date.now();for(const z of ['m','l']){const A=AL.H[z],Q=ALZ[z],due=A.pend.filter(x=>now-x.t>Q.min);if(!due.length)continue;
+  const syms=[...new Set(due.map(x=>x.m+':'+x.s))].slice(0,5);
+  for(const ms of syms){const [m,s]=ms.split(':');let k;try{k=await apiK(m,s,Q.tf,Q.lim)}catch(e){continue}const c=k.map(r=>({t:r[0],h:+r[2],l:+r[3],c:+r[4]}));
+    A.pend=A.pend.filter(r=>{if(r.m!==m||r.s!==s||now-r.t<Q.min)return true;const F=c.filter(x=>x.t>=r.t);let o=null,real=0;
+      for(const x of F){if(r.u?x.l<=r.st:x.h>=r.st){o=0;real=r.u?-1:1;break}if(r.u?x.h>=r.tg:x.l<=r.tg){o=1;real=r.u?1:-1;break}}
+      if(o==null){if(now-r.t<Q.max)return true;const lc=F.length?F[F.length-1].c:r.e;real=Math.sign(lc-r.e);o=real===(r.u?1:-1)?1:0}
+      A.all.n++;A.all.w+=o;const b=Math.floor(r.c/10),cb=A.cb[b]||(A.cb[b]={n:0,w:0});cb.n++;cb.w+=o;
+      for(const q in r.f){const y=A.fk[q]||(A.fk[q]={n:0,ok:0});y.n++;if(real&&r.f[q]===real)y.ok++}return false})}}
+  LS.set('cbAL',AL)}
 function alRec(r,mk){if(r.side||!r.tg1||!r.stop)return;const now=Date.now();if(AL.pend.some(x=>x.s===r.sym&&now-x.t<36e5))return;
   const f={};r.P.forEach(x=>{if(Math.abs(x.v)>.2)f[x.k]=Math.sign(x.v)});AL.pend.push({s:r.sym,m:mk,t:now,e:r.price,u:r.up?1:0,c:r.conf0||r.conf,tg:r.tg1,st:r.stop,f});
   if(AL.pend.length>200)AL.pend.splice(0,AL.pend.length-200);LS.set('cbAL',AL)}
@@ -4186,7 +4267,7 @@ $('#sb').checked=S.bids;$('#sa').checked=S.asks;
 $('#tfs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tf=b.dataset.tf;save();markTf();if(chart)load();if(S.view==='tv')showTV()};
 const upd=()=>{const oh=S.hist;S.hist=$('#hist').value;S.ptf=$('#ptf').value;pcKey='';if(oh!==S.hist&&cur)setTimeout(load,0);['pt','ptl','ptr','pfl','pac','pcu','pdb'].forEach(k=>{S[k]=$('#'+k).checked});$('#patb').classList.toggle('on',S.pt);patT=0;S.minUsd=+$('#minUsd').value||0;S.bucket=+$('#bucket').value;S.range=+$('#range').value;S.bids=$('#sb').checked;S.asks=$('#sa').checked;S.top=Math.max(1,Math.min(50,+$('#topn').value||8));S.prof=$('#sprof').checked;S.fit=$('#sfit').checked;S.lad=$('#slad').checked;applySide();try{chart&&chart.priceScale('right').applyOptions({autoScale:true})}catch(e){}S.vsp=$('#svsp').checked;S.tbl=$('#stb').checked;S.tper=$('#tper').value;S.tnat=$('#tnat').checked;S.tnl=Math.max(2,Math.min(100,+$('#tnl').value||14));S.tsz=+$('#tsz').value;save();if(cur)startStats(cur,gen);lastCalc=0;list=[];seen.clear();fading=[]};
 $('#splb').onchange=e=>{PLON=e.target.checked;LS.set('cbPLon',PLON);toast(PLON?'🧠 Учусь в фоне на крупных монетах':'Фоновое обучение выключено')};
-$('#plrs').onclick=()=>{if(!confirm('Стереть накопленный опыт фигур и анализа? Проценты вернутся к книжным.'))return;PL={st:{},tg:{},all:{n:0,w:0},pend:[],mk:{},cd:{}};AL={pend:[],fk:{},cb:{},all:{n:0,w:0}};plSave(1);LS.set('cbAL',AL);plStatsUI();patT=0;toast('Опыт сброшен')};
+$('#plrs').onclick=()=>{if(!confirm('Стереть накопленный опыт фигур и анализа? Проценты вернутся к книжным.'))return;PL={st:{},tg:{},all:{n:0,w:0},pend:[],mk:{},cd:{}};AL={pend:[],fk:{},cb:{},all:{n:0,w:0},H:{m:{pend:[],fk:{},cb:{},all:{n:0,w:0}},l:{pend:[],fk:{},cb:{},all:{n:0,w:0}}}};plSave(1);LS.set('cbAL',AL);plStatsUI();patT=0;toast('Опыт сброшен')};
 ['hist','ptf','pt','ptl','ptr','pfl','pac','pcu','pdb','minUsd','bucket','range','sb','sa','topn','sprof','sfit','slad','stb','svsp','tper','tnat','tnl','tsz'].forEach(i=>$('#'+i).onchange=upd);
 /* если сеть моргнула при запуске — пробуем снова, пока не загрузится */
 function startBubbles(n){initBubbles().catch(()=>{$('#hint').textContent='Нет связи с '+EXN()+', пробую снова… (проверьте интернет/VPN)';setTimeout(()=>{if(!coins.size)startBubbles((n||0)+1)},Math.min(15000,3000*((n||0)+1)))})}
