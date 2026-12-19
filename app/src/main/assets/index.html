@@ -2873,7 +2873,10 @@ async function anRun(force){if(!AN.on||!cur||!chart)return;const sym=cur,mk=CM,k
     /* ⚡ быстрое движение: всплеск объёма + сильный ход + деньги входят */
     {const oiU=P.some(x=>x.k==='oi'&&x.v*(r4>=0?1:-1)>0),natr=atr1/price*100;if(vr>=3&&Math.abs(r4)*100>=Math.max(3,natr*2)&&(oiU||vr>=5))AN.r.fast=(r4>=0?'⚡ Может быстро вырасти: ':'⚡ Может быстро упасть: ')+'объём ×'+cm(vr.toFixed(1))+', за 4ч '+(r4>=0?'+':'')+cm((r4*100).toFixed(1))+'%'+(oiU?', открытый интерес растёт':'')}
     try{const D=await anD1(mk,sym),BD=sym!=='BTCUSDT'?await anD1(mk,'BTCUSDT').catch(()=>null):null;if(g===AN.gen&&sym===cur&&D&&D.length>=60){
-      AN.r.H={m:anHz('m',h4,D,BD,price,P,fut,oi),l:anHz('l',h4,D,BD,price,P,fut,oi)};['m','l'].forEach(z=>{try{alRec2(z,AN.r.H[z],sym,mk)}catch(e){}})}}catch(e){}
+      AN.r.H={m:anHz('m',h4,D,BD,price,P,fut,oi),l:anHz('l',h4,D,BD,price,P,fut,oi)};
+      try{if(h4&&h4.length>80)AN.r.H.m.BK=anBooks(h4,atr4,null,sym,4)}catch(e){}try{AN.r.H.l.BK=anBooks(D,atrN(D,14),null,sym,24)}catch(e){}
+      /* накрутку видно только по часовым свечам — переносим предупреждение и на дни/недели, а вывод «по объёму» там считаем ненадёжным */
+      {const wz=AN.r.BK&&AN.r.BK.B.find(x=>x.ic==='🤖');if(wz)['m','l'].forEach(z=>{const b=AN.r.H[z]&&AN.r.H[z].BK;if(!b)return;b.B.forEach(x=>{if(x.ic==='📉'||x.ic==='📈'){x.tone=0;x.t+=' Но объём, похоже, накручен, поэтому сравнение ненадёжно.'}});b.B.push(wz)})}['m','l'].forEach(z=>{try{alRec2(z,AN.r.H[z],sym,mk)}catch(e){}})}}catch(e){}
     AN.t=Date.now();try{alRec(AN.r,mk)}catch(e){}
   }catch(e){if(g===AN.gen)AN.r={err:1}}
   finally{if(g===AN.gen){AN.busy=0;anCard()}}}
@@ -2881,30 +2884,30 @@ async function anRun(force){if(!AN.on||!cur||!chart)return;const sym=cur,mk=CM,k
    Доу и Гранвиль (объём подтверждает движение, OBV), Вайкофф (усилие и результат, боковик после роста),
    Уильямс VSA (нет спроса / нет предложения), Булковски (пробой с объёмом), накрутка объёма, риск (Элдер, Ван Тарп, Дуглас). */
 const RZ=v=>{if(v%1>=.05&&v<10)return 'раза';const k=Math.round(v)%100,d=k%10;return k>=12&&k<=14?'раз':d>=2&&d<=4?'раза':'раз'};
-function anBooks(h1,atr1,oi,sym){const B=[],c=h1,n=c.length-1;if(n<60)return {B,vd:0};
+function anBooks(h1,atr1,oi,sym,bh){bh=bh||1;const D=k=>{const h=k*bh;return h<48?h+'ч':Math.round(h/24)+' дн.'};const B=[],c=h1,n=c.length-1;if(n<60)return {B,vd:0};
   const add=(ic,who,tone,t)=>B.push({ic,who,tone,t}),sp=x=>x.h-x.l,avg=(a)=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0,X=v=>cm(v>=10?String(Math.round(v)):v.toFixed(1));
   const done=c.slice(0,n);/* последняя свеча ещё не закрыта */const m=done.length-1;
   const qR=avg(done.slice(-4).map(x=>x.q)),qB=avg(done.slice(-28,-4).map(x=>x.q))||1,vr=qR/qB;
   const r24=c[n].c/c[Math.max(0,n-24)].c-1,r4=c[n].c/c[n-4].c-1,pct=v=>(v>=0?'+':'')+cm((v*100).toFixed(1))+'%';
   let vd=0;
   /* 1. объём: подтверждает ли движение (Доу) */
-  if(vr<=1/3){vd=1/vr;add('📉','Объём (теория Доу)',Math.abs(r24)>.02?-Math.sign(r24):0,'Объём упал в '+X(1/vr)+' '+RZ(1/vr)+': последние 4ч '+fmtM(qR,1)+'/ч против '+fmtM(qB,1)+'/ч раньше. Движение без объёма не подтверждено — у '+(r24>=0?'роста':'падения')+' кончается топливо.')}
-  else if(vr>=2)add('📈','Объём (теория Доу)',Math.sign(r4)||0,'Объём вырос в '+X(vr)+' '+RZ(vr)+' к обычному, цена за 4ч '+pct(r4)+'. Объём подтверждает движение '+(r4>=0?'вверх':'вниз')+'.');
-  else add('📊','Объём (теория Доу)',0,'Объём обычный (×'+X(vr)+' к суткам) — особого сигнала нет.');
+  if(vr<=1/3){vd=1/vr;add('📉','Объём (теория Доу)',Math.abs(r24)>.02?-Math.sign(r24):0,'Объём упал в '+X(1/vr)+' '+RZ(1/vr)+': последние '+D(4)+' '+fmtM(qR/bh,1)+'/ч против '+fmtM(qB/bh,1)+'/ч раньше. Движение без объёма не подтверждено — у '+(r24>=0?'роста':'падения')+' кончается топливо.')}
+  else if(vr>=2)add('📈','Объём (теория Доу)',Math.sign(r4)||0,'Объём вырос в '+X(vr)+' '+RZ(vr)+' к обычному, цена за '+D(4)+' '+pct(r4)+'. Объём подтверждает движение '+(r4>=0?'вверх':'вниз')+'.');
+  else add('📊','Объём (теория Доу)',0,'Объём обычный (×'+X(vr)+' к '+D(24)+') — особого сигнала нет.');
   /* 2. OBV Гранвиля: расхождение цены и объёма за сутки */
   {let obv=0;const ob=[0];for(let i=Math.max(1,m-48);i<=m;i++){obv+=(done[i].c>done[i-1].c?1:done[i].c<done[i-1].c?-1:0)*done[i].q;ob.push(obv)}
    const L=ob.length-1,o24=ob[L]-ob[Math.max(0,L-24)],tot=done.slice(-24).reduce((s,x)=>s+x.q,0)||1,on=o24/tot;
-   if(r24>.015&&on<-.1)add('🔀','Гранвиль (OBV)',-1,'Цена за сутки '+pct(r24)+', а объём больше шёл на продажах — расхождение, рост слабеет.');
-   else if(r24<-.015&&on>.1)add('🔀','Гранвиль (OBV)',1,'Цена за сутки '+pct(r24)+', а объём больше шёл на покупках — расхождение, падение слабеет.');
-   else if(Math.abs(on)>.15)add('✅','Гранвиль (OBV)',Math.sign(on),'Объём за сутки идёт в сторону '+(on>0?'покупок':'продаж')+' и совпадает с ценой.')}
+   if(r24>.015&&on<-.1)add('🔀','Гранвиль (OBV)',-1,'Цена за '+D(24)+' '+pct(r24)+', а объём больше шёл на продажах — расхождение, рост слабеет.');
+   else if(r24<-.015&&on>.1)add('🔀','Гранвиль (OBV)',1,'Цена за '+D(24)+' '+pct(r24)+', а объём больше шёл на покупках — расхождение, падение слабеет.');
+   else if(Math.abs(on)>.15)add('✅','Гранвиль (OBV)',Math.sign(on),'Объём за '+D(24)+' идёт в сторону '+(on>0?'покупок':'продаж')+' и совпадает с ценой.')}
   /* 3. Вайкофф: боковик после сильного движения, кто сильнее внутри */
   {const R=done.slice(-12),hi=Math.max(...R.map(x=>x.h)),lo=Math.min(...R.map(x=>x.l)),w=hi-lo,pm=done[m-12].c-done[Math.max(0,m-60)].c;
    if(w<=atr1*7&&Math.abs(pm)>=w*1.5&&Math.abs(pm)>=atr1*4){const upQ=R.filter(x=>x.c>x.o).reduce((s,x)=>s+x.q,0),dnQ=R.filter(x=>x.c<x.o).reduce((s,x)=>s+x.q,0),k=dnQ?upQ/dnQ:9;
-     if(pm>0)add('🏛','Вайкофф',k<.8?-1:k>1.25?1:0,'После роста цена 12ч стоит в боковике '+fPr(lo)+'–'+fPr(hi)+'. '+(k<.8?'Падения внутри идут на большем объёме, чем отскоки — похоже на распределение (крупные тихо продают).':k>1.25?'Отскоки на большем объёме, чем падения — похоже на накопление перед продолжением роста.':'Объём на ростах и падениях равный — ждите выхода из диапазона.'));
-     else add('🏛','Вайкофф',k>1.25?1:k<.8?-1:0,'После падения цена 12ч стоит в боковике '+fPr(lo)+'–'+fPr(hi)+'. '+(k>1.25?'Отскоки на большем объёме — похоже на накопление (крупные покупают внизу).':k<.8?'Падения на большем объёме — похоже на паузу перед продолжением падения.':'Объём равный — ждите выхода из диапазона.'))}
+     if(pm>0)add('🏛','Вайкофф',k<.8?-1:k>1.25?1:0,'После роста цена '+D(12)+' стоит в боковике '+fPr(lo)+'–'+fPr(hi)+'. '+(k<.8?'Падения внутри идут на большем объёме, чем отскоки — похоже на распределение (крупные тихо продают).':k>1.25?'Отскоки на большем объёме, чем падения — похоже на накопление перед продолжением роста.':'Объём на ростах и падениях равный — ждите выхода из диапазона.'));
+     else add('🏛','Вайкофф',k>1.25?1:k<.8?-1:0,'После падения цена '+D(12)+' стоит в боковике '+fPr(lo)+'–'+fPr(hi)+'. '+(k>1.25?'Отскоки на большем объёме — похоже на накопление (крупные покупают внизу).':k<.8?'Падения на большем объёме — похоже на паузу перед продолжением падения.':'Объём равный — ждите выхода из диапазона.'))}
    /* усилие без результата: большой объём, а цена почти не сдвинулась */
    const L3=done.slice(-3),q3=avg(L3.map(x=>x.q)),mv3=Math.abs(L3[2].c-L3[0].o);
-   if(q3>=qB*2&&mv3<atr1*.6)add('⚖️','Вайкофф: усилие и результат',r24>0?-1:1,'Последние 3ч объём ×'+X(q3/qB)+', а цена почти не сдвинулась — кто-то крупный встречает движение '+(r24>0?'продажами':'покупками')+'.')}
+   if(q3>=qB*2&&mv3<atr1*.6)add('⚖️','Вайкофф: усилие и результат',r24>0?-1:1,'Последние '+D(3)+' объём ×'+X(q3/qB)+', а цена почти не сдвинулась — кто-то крупный встречает движение '+(r24>0?'продажами':'покупками')+'.')}
   /* 4. Том Уильямс (VSA): последняя закрытая свеча */
   {const k=done[m],a=avg(done.slice(-21,-1).map(sp))||1,q2=Math.min(done[m-1].q,done[m-2].q),qa=avg(done.slice(-21,-1).map(x=>x.q))||1;
    if(k.c>k.o&&sp(k)<a*.75&&k.q<q2&&k.q<qa*.8&&r24>0)add('🕯','Уильямс (VSA)',-1,'«Нет спроса»: последняя свеча зелёная, узкая и на маленьком объёме — крупные покупатели не участвуют.');
@@ -2914,15 +2917,15 @@ function anBooks(h1,atr1,oi,sym){const B=[],c=h1,n=c.length-1;if(n<60)return {B,
   {const P=done.slice(-27,-3),hi=Math.max(...P.map(x=>x.h)),lo=Math.min(...P.map(x=>x.l)),L3=done.slice(-3),qa=avg(P.map(x=>x.q))||1;
    const bu=L3.find(x=>x.c>hi),bd=L3.find(x=>x.c<lo),b=bu||bd;
    if(b){const vb=b.q/qa,st=PL&&PL.tg&&PL.tg[vb>=1.5?'vB+':'vB-'],ss=st&&st.n>=30?' Наша статистика по пробоям '+(vb>=1.5?'с объёмом':'без объёма')+': дошли '+Math.round(st.w/st.n*100)+'% из '+st.n+'.':'';
-     add('📐','Булковски',vb>=1.5?(bu?1:-1):(bu?-1:1)*.5,'Пробой '+(bu?'вверх':'вниз')+' суточного уровня '+fPr(bu?hi:lo)+' '+(vb>=1.5?'с объёмом ×'+X(vb)+' — такие пробои чаще доходят до цели.':'без объёма (×'+cm(vb.toFixed(2))+') — такие пробои чаще оказываются ложными.')+ss)}}
+     add('📐','Булковски',vb>=1.5?(bu?1:-1):(bu?-1:1)*.5,'Пробой '+(bu?'вверх':'вниз')+' уровня за '+D(24)+' '+fPr(bu?hi:lo)+' '+(vb>=1.5?'с объёмом ×'+X(vb)+' — такие пробои чаще доходят до цели.':'без объёма (×'+cm(vb.toFixed(2))+') — такие пробои чаще оказываются ложными.')+ss)}}
   /* 6. накрутка объёма: оборот за час больше всех открытых позиций */
-  if(oi&&oi.length){const ov=+oi[oi.length-1].sumOpenInterestValue;if(ov>0){const pk=Math.max(...done.slice(-48,-2).map(x=>x.q)),rb=qB/ov;
+  if(bh===1&&oi&&oi.length){const ov=+oi[oi.length-1].sumOpenInterestValue;if(ov>0){const pk=Math.max(...done.slice(-48,-2).map(x=>x.q)),rb=qB/ov;
     if(rb>=2.5||pk/ov>=4&&vr<=1/5)add('🤖','Накрутка объёма',0,'Оборот был '+fmtM(qB,1)+' в час при всех открытых позициях '+fmtM(ov,1)+(vr<=1/5?', потом резко оборвался':'')+' — похоже на робота, который гоняет объём. На таком объёме выводы ненадёжны (исследование Bitwise: до 95% объёма бывает ненастоящим).');}}
   /* 7. риск */
   {const pz=(typeof BNA!=='undefined'&&BNA.pos||[]).find(x=>x.symbol===sym&&+x.positionAmt);
    if(pz){const lev=+pz.leverage||1,lq=+pz.liquidationPrice,px=c[n].c,dl=lq>0?Math.abs(px/lq-1)*100:0;
-     add('🛡','Риск (Элдер, Ван Тарп, Дуглас)',0,'У вас '+(+pz.positionAmt>0?'LONG':'SHORT')+' '+lev+'x'+(dl?', до ликвидации '+cm(dl.toFixed(1))+'%':'')+'. Книги: в одной сделке рисковать не больше 2% счёта (Элдер), стоп ставить заранее и не двигать (Дуглас), не усреднять убыток (Ливермор).'+(qR<3e5?' Объём маленький — цена может резко дёрнуться, плечо это усиливает.':''))}
-   else if(qR<3e5)add('🛡','Риск',0,'Объём всего '+fmtM(qR,1)+' в час — на таком рынке цена может резко дёрнуться от небольшой сделки. С плечом осторожнее.')}
+     add('🛡','Риск (Элдер, Ван Тарп, Дуглас)',0,'У вас '+(+pz.positionAmt>0?'LONG':'SHORT')+' '+lev+'x'+(dl?', до ликвидации '+cm(dl.toFixed(1))+'%':'')+'. Книги: в одной сделке рисковать не больше 2% счёта (Элдер), стоп ставить заранее и не двигать (Дуглас), не усреднять убыток (Ливермор).'+(qR/bh<3e5?' Объём маленький — цена может резко дёрнуться, плечо это усиливает.':''))}
+   else if(qR/bh<3e5)add('🛡','Риск',0,'Объём всего '+fmtM(qR/bh,1)+' в час — на таком рынке цена может резко дёрнуться от небольшой сделки. С плечом осторожнее.')}
   /* если прежний объём был накручен — вывод «по объёму» ненадёжен */
   if(B.some(x=>x.ic==='🤖'))B.forEach(x=>{if(x.ic==='📉'||x.ic==='📈'){x.tone=0;x.t+=' Но прежний объём, похоже, был накручен, поэтому сравнение ненадёжно.'}});
   return {B,vd}}
@@ -2979,7 +2982,7 @@ function anHz(z,h4,D,BD,price,PS,fut,oi){const P=[],add=(k,v,w,t)=>{if(v==null||
   return {z,up,side,conf,conf0,dd,P:P.sort((a,b)=>Math.abs(b.v*b.w)-Math.abs(a.v*a.w)),pro,con,tg1,tg2,stop,eta:z==='m'?'3–10 дней':'2–8 недель',rng,price,fast}}
 const HZN={s:'Часы',m:'Дни',l:'Недели'},HZS={s:'1ч–4ч, 1–2 суток',m:'4ч–1д, 3–10 дней',l:'1д–1н, 2–8 недель'};
 /* выбранный горизонт; старые результаты без горизонтов показываются как «Часы» */
-function anSel(){const r=AN.r;if(!r||r.err)return r;const z=AN.hz||'s';if(z==='s'||!r.H||!r.H[z])return r;return Object.assign({},r.H[z],{sym:r.sym,fut:r.fut,t:r.t,BK:r.BK,H:r.H,hz:z})}
+function anSel(){const r=AN.r;if(!r||r.err)return r;const z=AN.hz||'s';if(z==='s'||!r.H||!r.H[z])return r;return Object.assign({},r.H[z],{sym:r.sym,fut:r.fut,t:r.t,BK:r.H[z].BK||{B:[],vd:0},H:r.H,hz:z})}
 const anPc=(p,b)=>{const v=(p/b-1)*100;return (v>=0?'+':'')+cm(v.toFixed(Math.abs(v)<1?2:1))+'%'};
 function anZtxt(z){if(!z)return '';const t=[];if(z.wu)t.push('🐋 кит '+fmtM(z.wu,1));else if(z.tags&&z.tags[0]&&z.tags[0].length<=30)t.push(z.tags[0]);return t.length?' ('+t.join(', ')+')':''}
 function anCard(){const el=$('#anc'),b=$('#anb');if(b)b.classList.toggle('on',AN.on);if(!el)return;
@@ -3009,7 +3012,7 @@ function anHzExp(z){const A=AL.H&&AL.H[z];return A&&A.all.n?HZN[z]+' — про�
 function anBkLine(r){const B=r.BK&&r.BK.B||[];if(!B.length)return '';const pl=B.filter(x=>x.tone>0).length,mi=B.filter(x=>x.tone<0).length;
   return '<div class="anl ans anbk" data-a="tg">'+(r.BK.vd>=3?'<b style="color:#ffb74d">📉 Объём упал в '+cm(r.BK.vd>=10?String(Math.round(r.BK.vd)):r.BK.vd.toFixed(1))+' '+RZ(r.BK.vd)+'</b> · ':'')+'📚 Книги: '+(pl?'<span style="color:#26dc96">'+pl+' за рост</span>':'')+(pl&&mi?', ':'')+(mi?'<span style="color:#ff5c5c">'+mi+' за падение</span>':'')+(!pl&&!mi?'нейтрально':'')+' ▾</div>'}
 function anBkHtml(r){const B=r.BK&&r.BK.B||[];if(!B.length)return '';
-  return '<div class="anbh">📚 Что говорят книги и трейдеры</div>'+B.map(x=>'<div class="anbi"><i style="color:'+(x.tone>0?'#26dc96':x.tone<0?'#ff5c5c':'#8b93a7')+'">'+x.ic+'</i><div><b>'+esc(x.who)+(x.tone>0?' · <span style="color:#26dc96">за рост</span>':x.tone<0?' · <span style="color:#ff5c5c">за падение</span>':'')+'</b><br>'+esc(x.t)+'</div></div>').join('')
+  return '<div class="anbh">📚 Что говорят книги и трейдеры · '+HZN[r.hz||'s']+' <small style="color:#8b93a7;font-weight:400">(свечи '+({s:'1ч',m:'4ч',l:'1д'})[r.hz||'s']+')</small></div>'+B.map(x=>'<div class="anbi"><i style="color:'+(x.tone>0?'#26dc96':x.tone<0?'#ff5c5c':'#8b93a7')+'">'+x.ic+'</i><div><b>'+esc(x.who)+(x.tone>0?' · <span style="color:#26dc96">за рост</span>':x.tone<0?' · <span style="color:#ff5c5c">за падение</span>':'')+'</b><br>'+esc(x.t)+'</div></div>').join('')
     +'<div class="anf">Правила из книг дают вероятности, а не гарантии. Это обучение, не совет.</div>'}
 function anLgPos(){const a=$('#anc'),wc=$('#whc'),c=$('#cmplg'),st=$('#stat');let y=44,last=null;
   /* карточки складываются сверху вниз: анализ → киты → сравнение */
