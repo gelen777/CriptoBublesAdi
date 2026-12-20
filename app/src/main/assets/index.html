@@ -1796,34 +1796,88 @@ function brkLive(r){const c=coins.get(r.s);if(!c)return r;const p=c.p,up=r.dir==
     if(BRK.cfg.alert&&!BRK.alerted[r.s+r.lv]){BRK.alerted[r.s+r.lv]=1;toast('🎯 '+r.s+': ПРОБОЙ '+(up?'вверх ▲':'вниз ▼')+' — '+r.nm.toLowerCase()+' '+fPr(r.lv),r.s)}}
   else if(d>r.atr*.3&&r.state==='brk'&&Date.now()-(r.bt||0)>6e4)r.state='near';   // вернулись под уровень — ложный пробой
   return r}
+/* ================= 🚀 РАННИЙ СИГНАЛ: «набор позиции перед рывком» =================
+   Пример — RESOLV 19–20 дек: 6 часов подряд объём ×400 к обычному, а цена стоит на месте (±2%) у нижней линии
+   нисходящего клина; открытый интерес +20% (входят новые позиции); толпа уходит в шорты (лонг/шорт аккаунтов 1,38 → 1,22).
+   Крупный игрок набирал позицию, шорты стали топливом — потом +48% за 2 часа.
+   Правила (Вайкофф: «усилие без результата», сквиз шортов):
+   1) объём последних 6 закрытых часов ≥ 4× медианы прошлых 48 часов;
+   2) цена за эти 6 часов почти не сдвинулась (≤ 3,5%), коридор узкий;
+   3) на фьючерсах — нужен рост открытого интереса ≥ 4% или сдвиг лонг/шорт ≥ 5% (иначе это просто накрутка объёма);
+   4) направление: толпа уходит в шорты / фигура бычья / цена у низа коридора → вверх; наоборот → вниз.
+   Показываются только сигналы с оценкой ≥ 70. Каждый сигнал проверяется через 24 часа (+8% раньше −5% = сбылся),
+   своя статистика поправляет оценку. */
+const PRE=Object.assign({res:[],t:0,busy:0,mk:'',al:{},st:{n:0,w:0},pend:[]},(()=>{const o=LS.get('cbPRE',{});return {st:o.st||{n:0,w:0},pend:o.pend||[]}})());
+const preSave=()=>LS.set('cbPRE',{st:PRE.st,pend:PRE.pend.slice(-200)});
+function brkPre(h){const n=h.length;if(n<60)return null;const d=h.slice(0,n-1),m=d.length,L6=d.slice(-6),B=d.slice(-54,-6);
+  const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]||0},vB=med(B.map(x=>x.v))||1,v6=L6.reduce((a,x)=>a+x.v,0)/6,vS=v6/vB;
+  const c=d[m-1].c,c0=d[m-7].c,mv=c/c0-1,hi=Math.max(...L6.map(x=>x.h)),lo=Math.min(...L6.map(x=>x.l)),rg=(hi-lo)/c;
+  const aB=B.reduce((a,x)=>a+(x.h-x.l),0)/B.length/c,now=h[n-1].c;
+  if(vS<4||Math.abs(mv)>.035||rg>Math.max(.07,aB*5))return null;
+  if(now>hi*1.03||now<lo*.97)return null;   /* уже рванула — это не «заранее» */
+  return {vS,mv,rg,hi,lo,pos:hi>lo?(now-lo)/(hi-lo):.5,v6}}
+async function preScan(){if(PRE.busy||!coins.size||document.hidden)return;PRE.busy=1;const mk=AS.mkt,out=[];
+  try{const list=[...coins.values()].filter(c=>!c.st&&!isStable(c)&&!isStock(c)&&!LISTS.block.includes(c.s)&&c.p>0).sort((a,b)=>b.vol-a.vol).slice(0,160);
+    let i=0;const W=async()=>{while(i<list.length){const c=list[i++];let k;try{k=await apiK(mk,c.s,'1h',70)}catch(e){continue}
+      const h=k.map(r=>({t:r[0]/1000,o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[7]||(+r[5])*(+r[4])})),q=brkPre(h);if(!q)continue;
+      let oiCh=null,lsCh=null;if(mk==='fut'&&EXB()){try{const o=await bjf('/futures/data/openInterestHist?symbol='+c.s+'&period=1h&limit=7');if(o&&o.length>=5)oiCh=+o[o.length-1].sumOpenInterestValue/+o[0].sumOpenInterestValue-1}catch(e){}
+        try{const l=await bjf('/futures/data/globalLongShortAccountRatio?symbol='+c.s+'&period=1h&limit=13');if(l&&l.length>=8)lsCh=+l[l.length-1].longShortRatio/+l[0].longShortRatio-1}catch(e){}
+        if(!((oiCh!=null&&oiCh>=.04)||(lsCh!=null&&Math.abs(lsCh)>=.05)))continue}
+      else if(q.vS<8)continue;
+      /* фигура на часовом (клин/поддержка/накопление) */
+      let pat=null;try{const sv={...S};Object.assign(S,ALLON);const P=findPats(h);Object.assign(S,sv);pat=P.find(x=>x.k==='tri'||x.k==='acc'||x.k==='tl'||x.k==='dbl')}catch(e){}
+      const bull=(pat&&pat.pr&&pat.pr.dir==='up'?1:0)+(lsCh!=null&&lsCh<=-.05?1:0)+(q.pos<=.4?1:0),bear=(pat&&pat.pr&&pat.pr.dir==='dn'?1:0)+(lsCh!=null&&lsCh>=.08?1:0)+(q.pos>=.7?1:0);
+      const dir=bull>=bear?'up':'dn';
+      let sc=40+Math.min(25,Math.log2(q.vS)*6)+(Math.abs(q.mv)<.015?8:3)+(oiCh==null?0:oiCh>=.08?12:oiCh>=.04?6:0)+(lsCh==null?0:Math.abs(lsCh)>=.1?10:Math.abs(lsCh)>=.05?5:0)+(pat&&pat.pr&&pat.pr.dir===dir?8:0)+Math.abs(bull-bear)*3;
+      if(PRE.st.n>=15)sc+=(PRE.st.w/PRE.st.n-.5)*30;sc=Math.max(0,Math.min(97,Math.round(sc)));if(sc<70)continue;
+      const up=dir==='up',atr=atrN(h,24)||c.p*.01,why=['🚀 объём ×'+cm(q.vS>=10?String(Math.round(q.vS)):q.vS.toFixed(1))+' за 6ч, а цена '+(q.mv>=0?'+':'')+cm((q.mv*100).toFixed(1))+'% — набирают позицию'];
+      if(oiCh!=null)why.push('открытый интерес '+(oiCh>=0?'+':'')+cm((oiCh*100).toFixed(0))+'%');
+      if(lsCh!=null&&Math.abs(lsCh)>=.05)why.push(lsCh<0?'толпа уходит в шорты ('+cm((lsCh*100).toFixed(0))+'%) — топливо для рывка вверх':'толпа уходит в лонги (+'+cm((lsCh*100).toFixed(0))+'%) — топливо для пролива');
+      if(pat)why.push((pat.short||'фигура')+(pat.pr&&pat.pr.dir===dir?' по направлению':''));
+      out.push({s:c.s,p0:c.p,dir,lv:up?q.hi:q.lo,nm:'Набор позиции перед рывком',ic:'🚀',t:0,sc,state:'near',volR:q.vS,comp:0,rsi:rsiLast(h.map(x=>x.c).slice(-60)),tOk:0,hOk:0,atr,atrPct:atr/c.p*100,base:{},pre:{why,vS:q.vS,oiCh,lsCh}})}};
+    await Promise.all([W(),W(),W(),W()]);
+    out.sort((a,b)=>b.sc-a.sc);PRE.res=out.slice(0,10);PRE.t=Date.now();PRE.mk=mk;
+    /* уведомление и запись для самопроверки */
+    out.forEach(r=>{const key=r.s+r.dir,now=Date.now();if(!PRE.al[key]||now-PRE.al[key]>6*36e5){PRE.al[key]=now;
+        if(BRK.cfg.alert&&r.sc>=75)toast('🚀 '+r.s.replace('USDT','')+': крупный игрок набирает позицию — возможен рывок '+(r.dir==='up'?'вверх ▲':'вниз ▼')+' ('+r.sc+')',r.s)}
+      if(!PRE.pend.some(x=>x.s===r.s&&now-x.t<12*36e5))PRE.pend.push({s:r.s,m:mk,t:now,e:r.p0,u:r.dir==='up'?1:0})});preSave();
+    if(blOpen&&blTab==='brk')renderBL();
+  }finally{PRE.busy=0}}
+/* самопроверка ранних сигналов: через 24ч — дошла ли цена до +8% раньше −5% (по направлению) */
+async function preResolve(){const now=Date.now(),due=PRE.pend.filter(x=>now-x.t>24*36e5);if(!due.length)return;
+  for(const r of due.slice(0,8)){let k;try{k=await apiK(r.m,r.s,'1h',40)}catch(e){continue}let o=0;
+    for(const x of k){if(x[0]<r.t)continue;const h=+x[2],l=+x[3];if(r.u?l<=r.e*.95:h>=r.e*1.05)break;if(r.u?h>=r.e*1.08:l<=r.e*.92){o=1;break}}
+    PRE.st.n++;PRE.st.w+=o;PRE.pend=PRE.pend.filter(x=>x!==r)}preSave()}
+setTimeout(()=>{preScan().catch(()=>{});preResolve().catch(()=>{})},40000);setInterval(()=>{preScan().catch(()=>{});preResolve().catch(()=>{})},5*60000);
 function brkView(L,q){
   const cf=BRK.cfg,stale=BRK.mk!==AS.mkt||BRK.tf!==cf.tf||Date.now()-BRK.t>300000;
   if(stale&&!BRK.busy&&coins.size>20)brkScan();
   const ch=(k,v,l,on)=>'<button class="bk'+(on?' on':'')+'" data-'+k+'="'+v+'">'+l+'</button>';
   let v=BRK.res.map(brkLive);if(BRK.mk!==AS.mkt)v=[];
-  if(cf.dir!=='all')v=v.filter(r=>r.dir===cf.dir);if(q)v=v.filter(r=>r.s.includes(q));
+  {const pr=PRE.mk===AS.mkt?PRE.res.map(brkLive):[];if(pr.length){const ss=new Set(pr.map(r=>r.s));v=pr.concat(v.filter(r=>!ss.has(r.s)))}}
+  if(cf.dir==='pre')v=v.filter(r=>r.pre);else if(cf.dir!=='all')v=v.filter(r=>r.dir===cf.dir);if(q)v=v.filter(r=>r.s.includes(q));
   v=v.slice(0,cf.top);
   if(cf.sort==='dist')v=v.slice().sort((a,b)=>(a.state==='brk'?-1:a.dA)-(b.state==='brk'?-1:b.dA));
   const prog=BRK.busy?'<div class="bkpr"><i style="width:'+(BRK.tot?BRK.done/BRK.tot*100:0)+'%"></i></div><div class="bkh">⏳ Анализирую '+BRK.done+' из '+BRK.tot+' монет…</div>'
     :BRK.t?'<div class="bkh">Обновлено '+new Date(BRK.t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+' · '+BRK.tot+' монет · ТФ '+BTF[BRK.tf]+' · авто каждые 5 мин</div>':'';
   const head='<div class="bkc">'+Object.keys(BTF).map(t=>ch('btf',t,BTF[t],cf.tf===t)).join('')+'<span class="bks"></span>'
-    +ch('bdir','all','Все',cf.dir==='all')+ch('bdir','up','▲ Лонг',cf.dir==='up')+ch('bdir','dn','▼ Шорт',cf.dir==='dn')+'</div>'
+    +ch('bdir','all','Все',cf.dir==='all')+ch('bdir','pre','🚀 Ранние',cf.dir==='pre')+ch('bdir','up','▲ Лонг',cf.dir==='up')+ch('bdir','dn','▼ Шорт',cf.dir==='dn')+'</div>'
     +'<div class="bkc">'+ch('bsort','score','По оценке',cf.sort==='score')+ch('bsort','dist','Ближе к уровню',cf.sort==='dist')+'<span class="bks"></span>'
     +ch('btop',10,'Топ 10',cf.top===10)+ch('btop',20,'Топ 20',cf.top===20)+'<button class="bk" id="bkgo"'+(BRK.busy?' disabled':'')+'>🔄</button></div>'+prog;
   const row=(r,i)=>{const up=r.dir==='up',col=up?'#26dc96':'#ff4646',sc=Math.round(r.sc),scc=sc>=75?'#26dc96':sc>=60?'#ffd54f':'#8b93a7',
-      tags=[r.ic+' '+r.nm+(r.t>=3?' · '+r.t+' кас.':'')];
+      tags=r.pre?r.pre.why.slice():[r.ic+' '+r.nm+(r.t>=3?' · '+r.t+' кас.':'')];if(r.pre){}else{
     if(r.volR>=1.3)tags.push('📊 объём ×'+cm(r.volR.toFixed(1)));if(r.comp>=.6)tags.push('🗜 сжатие');
     if(r.tOk&&r.hOk)tags.push('📈 тренд + старший ТФ');else if(r.tOk)tags.push('📈 по тренду');
-    if(r.ob){if(r.ob.imb>=.6)tags.push(up?'📗 покупатели сильнее':'📕 продавцы сильнее');if(r.ob.wall)tags.push('🧱 стена '+fmtM(r.ob.wall.usd,1)+' на уровне')}
+    if(r.ob){if(r.ob.imb>=.6)tags.push(up?'📗 покупатели сильнее':'📕 продавцы сильнее');if(r.ob.wall)tags.push('🧱 стена '+fmtM(r.ob.wall.usd,1)+' на уровне')}}
     return '<div class="br bkr" data-s="'+r.s+'" data-b="1"><span class="bkn">'+(i+1)+'</span><span class="lgs"></span>'
       +'<div class="bm"><div><b>'+esc(r.s)+'</b><em style="color:'+col+';border-color:'+col+'">'+(up?'▲ ЛОНГ':'▼ ШОРТ')+'</em>'
-      +(r.state==='brk'?'<em style="color:#111;background:#ffd54f;border-color:#ffd54f">🔥 ПРОБОЙ</em>':'')+'</div>'
+      +(r.state==='brk'?'<em style="color:#111;background:#ffd54f;border-color:#ffd54f">🔥 ПРОБОЙ</em>':r.pre?'<em style="color:#111;background:#b388ff;border-color:#b388ff">🚀 РАННИЙ</em>':'')+'</div>'
       +'<small>'+tags.map(esc).join(' · ')+'</small>'+brkTgHtml(r)+'<small>Уровень '+fPr(r.lv)+' · RSI '+Math.round(r.rsi)+'</small></div>'
       +'<div class="bp"><b class="bksc" style="color:'+scc+';border-color:'+scc+'">'+sc+'</b><span style="color:'+(r.state==='brk'?'#ffd54f':'#aab2c5')+'">'
       +(r.state==='brk'?'пробит':'до уровня '+cm(Math.max(0,r.dPct).toFixed(r.dPct<1?2:1))+'%')+'</span></div></div>'};
   L.innerHTML=head+(v.length?v.map(row).join('')
-    :'<div class="pad" style="font-size:13px;color:#8b93a7;text-align:center;padding:24px 12px">'+(!coins.size?'⏳ Загружаю монеты…':BRK.busy?'Ищу монеты у пробоя…':'Сейчас нет монет рядом с пробоем — попробуйте другой таймфрейм')+'</div>')
-    +'<div class="bkh" style="padding:12px 10px 18px;line-height:1.45">Оценка 0–100: близость к уровню, фигура, объём, тренд, стакан. Нажмите на монету — график с уровнем, целью и стопом. Пробои бывают ложными.</div>';
+    :'<div class="pad" style="font-size:13px;color:#8b93a7;text-align:center;padding:24px 12px">'+(!coins.size?'⏳ Загружаю монеты…':cf.dir==='pre'?(PRE.busy||!PRE.t?'🚀 Ищу ранние сигналы…':'🚀 Сейчас нет монет с набором позиции. Проверка каждые 5 минут — как только появится, будет уведомление.'):BRK.busy?'Ищу монеты у пробоя…':'Сейчас нет монет рядом с пробоем — попробуйте другой таймфрейм')+'</div>')
+    +'<div class="bkh" style="padding:12px 10px 18px;line-height:1.45">🚀 Ранние — объём резко вырос, а цена стоит: крупный игрок набирает позицию (как RESOLV перед +48%). Проверка каждые 5 мин'+(PRE.st.n?', сбылось '+PRE.st.w+' из '+PRE.st.n+' (+8% раньше −5% за сутки)':'')+'.<br>Оценка 0–100: близость к уровню, фигура, объём, тренд, стакан. Нажмите на монету — график с уровнем, целью и стопом. Пробои бывают ложными.</div>';
 }
 function brkTgHtml(r){const t=r.tg;if(!t)return '';const c=coins.get(r.s),p=c?c.p:r.lv,up=r.dir==='up';
   if(t.free)return '<small class="bktg">🎯 Цель: сильных зон нет до ±10% — свободный путь · стоп '+fPr(t.stop)+'</small>';
@@ -1915,7 +1969,7 @@ $('#blist').onclick=e=>{
     if(b.dataset.btf&&cf.tf!==b.dataset.btf){cf.tf=b.dataset.btf;BRK.gen++;BRK.busy=false;BRK.res=[]}
     if(b.dataset.bdir)cf.dir=b.dataset.bdir;if(b.dataset.bsort)cf.sort=b.dataset.bsort;
     if(b.dataset.btop&&cf.top!==+b.dataset.btop){cf.top=+b.dataset.btop;BRK.t=0}
-    if(b.id==='bkgo')BRK.t=0;saveBrkCfg();renderBL();return}
+    if(b.id==='bkgo'){BRK.t=0;preScan().catch(()=>{})}if(b.dataset.bdir==='pre'&&!PRE.t)preScan().catch(()=>{});saveBrkCfg();renderBL();return}
   if(b&&b.classList.contains('bqx')){blQ='';$('#blq').value='';$('#blist .bl').scrollTop=0;renderBL();return}
   if(b){if(b.dataset.t){blTab=b.dataset.t;LS.set('cbBlT',blTab);$('#blist .bl').scrollTop=0;renderBL()}
     else if(b.id==='blfull'){$('#blist').classList.toggle('full');b.textContent=$('#blist').classList.contains('full')?'⤡':'⤢';renderBL()}
@@ -2922,7 +2976,10 @@ function anBooks(h1,atr1,oi,sym,bh){bh=bh||1;const D=k=>{const h=k*bh;return h<4
      add('📐','Булковски',vb>=1.5?(bu?1:-1):(bu?-1:1)*.5,'Пробой '+(bu?'вверх':'вниз')+' уровня за '+D(24)+' '+fPr(bu?hi:lo)+' '+(vb>=1.5?'с объёмом ×'+X(vb)+' — такие пробои чаще доходят до цели.':'без объёма (×'+cm(vb.toFixed(2))+') — такие пробои чаще оказываются ложными.')+ss)}}
   /* 6. накрутка объёма: оборот за час больше всех открытых позиций */
   if(bh===1&&oi&&oi.length){const ov=+oi[oi.length-1].sumOpenInterestValue;if(ov>0){const pk=Math.max(...done.slice(-48,-2).map(x=>x.q)),rb=qB/ov;
-    if(rb>=2.5||pk/ov>=4&&vr<=1/5)add('🤖','Накрутка объёма',0,'Оборот был '+fmtM(qB,1)+' в час при всех открытых позициях '+fmtM(ov,1)+(vr<=1/5?', потом резко оборвался':'')+' — похоже на робота, который гоняет объём. На таком объёме выводы ненадёжны (исследование Bitwise: до 95% объёма бывает ненастоящим).');}}
+    /* огромный объём + растущий открытый интерес + цена стоит = не просто накрутка, а набор позиции (как RESOLV перед +48%) */
+    const oi0=+oi[0].sumOpenInterestValue,oiG=oi0>0?ov/oi0-1:0,flat=Math.abs(c[n].c/c[Math.max(0,n-6)].c-1)<.035;
+    if(vr>=4&&oiG>=.06&&flat)add('🚀','Набор позиции (Вайкофф: усилие без результата)',0,'Объём ×'+X(vr)+' к обычному, открытый интерес +'+cm((oiG*100).toFixed(0))+'% за 6ч, а цена почти стоит — крупный игрок набирает позицию. Часто перед резким рывком; направление подскажут лонг/шорт и фигура.');
+    else if(rb>=2.5||pk/ov>=4&&vr<=1/5)add('🤖','Накрутка объёма',0,'Оборот был '+fmtM(qB,1)+' в час при всех открытых позициях '+fmtM(ov,1)+(vr<=1/5?', потом резко оборвался':'')+' — похоже на робота, который гоняет объём. На таком объёме выводы ненадёжны (исследование Bitwise: до 95% объёма бывает ненастоящим).');}}
   /* 7. риск */
   {const pz=(typeof BNA!=='undefined'&&BNA.pos||[]).find(x=>x.symbol===sym&&+x.positionAmt);
    if(pz){const lev=+pz.leverage||1,lq=+pz.liquidationPrice,px=c[n].c,dl=lq>0?Math.abs(px/lq-1)*100:0;
